@@ -24,7 +24,8 @@ export type Language =
   | 'hi'
   | 'id'
   | 'ja'
-  | 'ko';
+  | 'ko'
+  | 'ar';
 
 export interface Vec2 {
   x: number;
