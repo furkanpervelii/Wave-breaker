@@ -1,0 +1,140 @@
+import { ArmoryUpgradeId, LoadoutId, SaveData, Settings, SkinId } from '../types/game';
+
+const STORAGE_KEY = 'dalga_kirici_save_v1';
+
+export function createDefaultSave(): SaveData {
+  return {
+    version: 1,
+    playerName: 'Savaşçı',
+    rankPoints: 0,
+    shards: 0,
+    blueStones: 0,
+    selectedLoadout: 'vanguard',
+    unlockedLoadouts: ['vanguard'],
+    ownedSkins: ['classic'],
+    equippedSkin: 'classic',
+    adsRemoved: false,
+    armoryLevels: {
+      vitality: 0,
+      firepower: 0,
+      agility: 0,
+      magnet: 0,
+      rerolls: 0,
+      greed: 0,
+      rapid_core: 0,
+      crit_mastery: 0,
+      pierce_core: 0,
+      regen_matrix: 0,
+      dash_nova: 0,
+      xp_booster: 0,
+      extra_volley: 0,
+      orbital_guard: 0,
+      homing_ai: 0,
+      chain_overlord: 0,
+      nova_emperor: 0,
+      golden_surge: 0,
+      apex_protocol: 0,
+      cosmic_ascension: 0,
+    },
+    bestRun: {
+      bestWave: 0,
+      bestTimeSec: 0,
+      bestKills: 0,
+      totalRuns: 0,
+    },
+    settings: {
+      audioEnabled: true,
+      screenShake: true,
+      damageNumbers: true,
+      mouseMove: true,
+      virtualJoystick: typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches === true,
+    },
+  };
+}
+
+export function loadSaveData(): SaveData {
+  const defaults = createDefaultSave();
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (!raw) return defaults;
+    const parsed = JSON.parse(raw) as Partial<SaveData>;
+
+    const armoryLevels: Record<ArmoryUpgradeId, number> = {
+      ...defaults.armoryLevels,
+      ...(parsed.armoryLevels ?? {}),
+    };
+
+    const settings: Settings = {
+      ...defaults.settings,
+      ...(parsed.settings ?? {}),
+    };
+
+    const unlocked: LoadoutId[] = Array.isArray(parsed.unlockedLoadouts) && parsed.unlockedLoadouts.length > 0
+      ? Array.from(new Set(['vanguard' as LoadoutId, ...parsed.unlockedLoadouts]))
+      : ['vanguard'];
+
+    const selectedLoadout: LoadoutId =
+      parsed.selectedLoadout && unlocked.includes(parsed.selectedLoadout)
+        ? parsed.selectedLoadout
+        : 'vanguard';
+
+    const ownedSkins: SkinId[] =
+      Array.isArray(parsed.ownedSkins) && parsed.ownedSkins.length > 0
+        ? Array.from(new Set(['classic' as SkinId, ...parsed.ownedSkins]))
+        : ['classic'];
+
+    const equippedSkin: SkinId =
+      parsed.equippedSkin && ownedSkins.includes(parsed.equippedSkin) ? parsed.equippedSkin : 'classic';
+
+    return {
+      version: 1,
+      playerName:
+        typeof parsed.playerName === 'string' && parsed.playerName.trim().length > 0
+          ? parsed.playerName.trim().slice(0, 16)
+          : 'Savaşçı',
+      rankPoints:
+        typeof parsed.rankPoints === 'number' && Number.isFinite(parsed.rankPoints)
+          ? Math.max(0, Math.floor(parsed.rankPoints))
+          : 0,
+      shards: typeof parsed.shards === 'number' && Number.isFinite(parsed.shards) ? Math.max(0, Math.floor(parsed.shards)) : 0,
+      blueStones:
+        typeof parsed.blueStones === 'number' && Number.isFinite(parsed.blueStones)
+          ? Math.max(0, Math.floor(parsed.blueStones))
+          : 0,
+      selectedLoadout,
+      unlockedLoadouts: unlocked,
+      ownedSkins,
+      equippedSkin,
+      adsRemoved: Boolean(parsed.adsRemoved),
+      armoryLevels,
+      bestRun: {
+        bestWave: parsed.bestRun?.bestWave ?? 0,
+        bestTimeSec: parsed.bestRun?.bestTimeSec ?? 0,
+        bestKills: parsed.bestRun?.bestKills ?? 0,
+        totalRuns: parsed.bestRun?.totalRuns ?? 0,
+      },
+      settings,
+    };
+  } catch {
+    return defaults;
+  }
+}
+
+export function persistSaveData(data: SaveData): void {
+  try {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+  } catch {
+    // Ignore quota/private-mode storage errors cleanly
+  }
+}
+
+export function resetSaveData(): SaveData {
+  const fresh = createDefaultSave();
+  try {
+    window.localStorage.removeItem(STORAGE_KEY);
+  } catch {
+    // Ignore storage errors
+  }
+  persistSaveData(fresh);
+  return fresh;
+}

@@ -1,0 +1,815 @@
+import { getSkinById } from '../data/cosmetics';
+import { getLoadoutById } from '../data/loadouts';
+import { EnemyEntity, FlagPattern, SkinDef } from '../types/game';
+import { ARENA_HEIGHT, ARENA_WIDTH, GameSimulation } from './simulation';
+
+export class CanvasRenderer {
+  private ctx: CanvasRenderingContext2D;
+  private width = 1280;
+  private height = 720;
+
+  constructor(canvas: HTMLCanvasElement) {
+    const ctx = canvas.getContext('2d');
+    if (!ctx) {
+      throw new Error('Could not initialize 2D canvas context');
+    }
+    this.ctx = ctx;
+  }
+
+  public resize(width: number, height: number, dpr: number): void {
+    this.width = width;
+    this.height = height;
+    const canvas = this.ctx.canvas;
+    canvas.width = Math.floor(width * dpr);
+    canvas.height = Math.floor(height * dpr);
+    canvas.style.width = `${width}px`;
+    canvas.style.height = `${height}px`;
+    this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  public render(sim: GameSimulation): void {
+    const ctx = this.ctx;
+    const w = this.width;
+    const h = this.height;
+
+    // Deep obsidian backdrop
+    ctx.fillStyle = '#070b12';
+    ctx.fillRect(0, 0, w, h);
+
+    // Camera transform + micro screen shake
+    let shakeX = 0;
+    let shakeY = 0;
+    if (sim.shakeTime > 0) {
+      const mag = sim.shakeMagnitude * Math.min(1, sim.shakeTime * 5);
+      shakeX = (Math.random() - 0.5) * 2 * mag;
+      shakeY = (Math.random() - 0.5) * 2 * mag;
+    }
+
+    const camOffsetX = Math.round(w / 2 - sim.camera.x + shakeX);
+    const camOffsetY = Math.round(h / 2 - sim.camera.y + shakeY);
+
+    ctx.save();
+    ctx.translate(camOffsetX, camOffsetY);
+
+    this.drawArenaFloor(ctx);
+    this.drawShockwaves(ctx, sim);
+    this.drawPickups(ctx, sim);
+    this.drawAfterimages(ctx, sim);
+    this.drawEnemyTelegraphs(ctx, sim);
+    this.drawEnemies(ctx, sim);
+    if (sim.phase !== 'title') {
+      this.drawRemotePlayers(ctx, sim);
+      if (!sim.isSpectating) {
+        this.drawOrbitals(ctx, sim);
+        this.drawPlayer(ctx, sim);
+      }
+    }
+    this.drawProjectiles(ctx, sim);
+    this.drawLightningArcs(ctx, sim);
+    this.drawParticles(ctx, sim);
+    this.drawFloatingTexts(ctx, sim);
+
+    ctx.restore();
+
+    // Subtle vignette for focus & depth + low HP red pulse warning
+    const hpRatio = sim.player.stats.hp / Math.max(1, sim.player.stats.maxHp);
+    const lowHp = sim.phase === 'playing' && hpRatio > 0 && hpRatio <= 0.3;
+    const grad = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.36, w / 2, h / 2, Math.max(w, h) * 0.78);
+    grad.addColorStop(0, 'rgba(0,0,0,0)');
+    if (lowHp) {
+      const pulse = 0.28 + Math.abs(Math.sin(performance.now() * 0.007)) * 0.24;
+      grad.addColorStop(1, `rgba(220, 38, 38, ${pulse.toFixed(2)})`);
+    } else {
+      grad.addColorStop(1, 'rgba(3,6,12,0.52)');
+    }
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, w, h);
+  }
+
+  private drawArenaFloor(ctx: CanvasRenderingContext2D): void {
+    // Arena interior slate surface
+    ctx.fillStyle = '#0c1320';
+    ctx.fillRect(0, 0, ARENA_WIDTH, ARENA_HEIGHT);
+
+    // Subtle geometric grid
+    const gridSize = 64;
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.065)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let x = 0; x <= ARENA_WIDTH; x += gridSize) {
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, ARENA_HEIGHT);
+    }
+    for (let y = 0; y <= ARENA_HEIGHT; y += gridSize) {
+      ctx.moveTo(0, y);
+      ctx.lineTo(ARENA_WIDTH, y);
+    }
+    ctx.stroke();
+
+    // Major sector lines
+    const major = 256;
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.08)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    for (let x = major; x < ARENA_WIDTH; x += major) {
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, ARENA_HEIGHT);
+    }
+    for (let y = major; y < ARENA_HEIGHT; y += major) {
+      ctx.moveTo(0, y);
+      ctx.lineTo(ARENA_WIDTH, y);
+    }
+    ctx.stroke();
+
+    // Subtle center ring landmark
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.11)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(ARENA_WIDTH / 2, ARENA_HEIGHT / 2, 140, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Crisp outer arena border
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(1.5, 1.5, ARENA_WIDTH - 3, ARENA_HEIGHT - 3);
+  }
+
+  private drawPickups(ctx: CanvasRenderingContext2D, sim: GameSimulation): void {
+    const pulse = Math.sin(performance.now() * 0.008) * 1.1;
+    for (const item of sim.pickups) {
+      ctx.save();
+      ctx.translate(item.x, item.y);
+      if (item.kind === 'xp') {
+        ctx.rotate(Math.PI / 4);
+        const s = item.radius + pulse * 0.35;
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillRect(-s, -s, s * 2, s * 2);
+        ctx.fillStyle = '#e0f2fe';
+        ctx.fillRect(-s * 0.45, -s * 0.45, s * 0.9, s * 0.9);
+      } else if (item.kind === 'shard') {
+        ctx.rotate(Math.PI / 4);
+        const s = item.radius + pulse * 0.45;
+        ctx.fillStyle = '#fbbf24';
+        ctx.fillRect(-s, -s, s * 2, s * 2);
+        ctx.strokeStyle = '#fef3c7';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(-s, -s, s * 2, s * 2);
+      } else if (item.kind === 'blue_stone') {
+        // Parlak safir Mavi Taş altıgeni
+        const s = item.radius + 1 + pulse * 0.5;
+        ctx.fillStyle = '#0ea5e9';
+        ctx.strokeStyle = '#e0f2fe';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        for (let k = 0; k < 6; k++) {
+          const a = (k * Math.PI) / 3;
+          const px = Math.cos(a) * s;
+          const py = Math.sin(a) * s;
+          if (k === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      } else {
+        // Heal cross
+        const s = item.radius;
+        ctx.fillStyle = '#4ade80';
+        ctx.fillRect(-s, -s * 0.36, s * 2, s * 0.72);
+        ctx.fillRect(-s * 0.36, -s, s * 0.72, s * 2);
+      }
+      ctx.restore();
+    }
+  }
+
+  private drawAfterimages(ctx: CanvasRenderingContext2D, sim: GameSimulation): void {
+    for (const img of sim.afterimages) {
+      const alpha = (img.life / img.maxLife) * 0.42;
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = img.color;
+      ctx.beginPath();
+      ctx.arc(img.x, img.y, img.radius * 0.95, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  private drawEnemyTelegraphs(ctx: CanvasRenderingContext2D, sim: GameSimulation): void {
+    for (const e of sim.enemies) {
+      if (e.aiState !== 'telegraph') continue;
+      const len = e.isBoss ? 340 : 250;
+      const progress = 1 - e.aiTimer / Math.max(0.01, e.telegraphDuration);
+
+      ctx.save();
+      ctx.translate(e.x, e.y);
+      ctx.rotate(e.telegraphAngle);
+
+      // Telegraph danger lane
+      ctx.fillStyle = `rgba(239, 68, 68, ${0.14 + progress * 0.2})`;
+      ctx.fillRect(0, -e.radius * 0.55, len, e.radius * 1.1);
+
+      ctx.strokeStyle = `rgba(248, 113, 113, ${0.55 + progress * 0.4})`;
+      ctx.lineWidth = 2;
+      ctx.setLineDash([8, 6]);
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(len, 0);
+      ctx.stroke();
+
+      ctx.restore();
+    }
+  }
+
+  private drawEnemies(ctx: CanvasRenderingContext2D, sim: GameSimulation): void {
+    for (const e of sim.enemies) {
+      ctx.save();
+      ctx.translate(e.x, e.y);
+
+      const fill = e.hitFlashTimer > 0 ? '#ffffff' : e.slowTimer > 0 ? '#a5f3fc' : e.color;
+      ctx.fillStyle = fill;
+      ctx.strokeStyle = e.hitFlashTimer > 0 ? '#ffffff' : e.isElite ? '#fbbf24' : 'rgba(15, 23, 42, 0.85)';
+      ctx.lineWidth = e.isElite ? 3 : 2.2;
+
+      this.traceEnemyShape(ctx, e);
+      ctx.fill();
+      ctx.stroke();
+
+      // Inner core highlight for crisp readability
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.45)';
+      ctx.beginPath();
+      ctx.arc(0, 0, e.radius * 0.34, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Health bar for damaged bruisers, dashers, or bosses
+      if (!e.isBoss && e.hp < e.maxHp && e.maxHp >= 45) {
+        const bw = e.radius * 2.1;
+        const bh = 4;
+        const ratio = Math.max(0, e.hp / e.maxHp);
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.8)';
+        ctx.fillRect(-bw / 2, -e.radius - 11, bw, bh);
+        ctx.fillStyle = '#fb7185';
+        ctx.fillRect(-bw / 2, -e.radius - 11, bw * ratio, bh);
+      }
+
+      ctx.restore();
+    }
+  }
+
+  private traceEnemyShape(ctx: CanvasRenderingContext2D, e: EnemyEntity): void {
+    const r = e.radius;
+    ctx.beginPath();
+    if (e.kind === 'swarmer') {
+      // Crisp diamond
+      ctx.moveTo(0, -r);
+      ctx.lineTo(r, 0);
+      ctx.lineTo(0, r);
+      ctx.lineTo(-r, 0);
+      ctx.closePath();
+    } else if (e.kind === 'bruiser') {
+      // Heavy hexagon
+      for (let i = 0; i < 6; i++) {
+        const a = (i * Math.PI) / 3;
+        const px = Math.cos(a) * r;
+        const py = Math.sin(a) * r;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+    } else if (e.kind === 'spitter') {
+      // Ranged triangle pointing toward velocity or upward
+      const rot = Math.atan2(e.vy, e.vx) || 0;
+      for (let i = 0; i < 3; i++) {
+        const a = rot + (i * Math.PI * 2) / 3;
+        const px = Math.cos(a) * r * 1.1;
+        const py = Math.sin(a) * r * 1.1;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+    } else if (e.kind === 'dasher') {
+      // Sleek chevron
+      const angle = e.aiState === 'telegraph' || e.aiState === 'charge' ? e.telegraphAngle : Math.atan2(e.vy, e.vx);
+      ctx.rotate(angle);
+      ctx.moveTo(r * 1.25, 0);
+      ctx.lineTo(-r * 0.9, -r * 0.85);
+      ctx.lineTo(-r * 0.4, 0);
+      ctx.lineTo(-r * 0.9, r * 0.85);
+      ctx.closePath();
+    } else {
+      // Warden Boss: spiked 8-point star
+      for (let i = 0; i < 16; i++) {
+        const a = (i * Math.PI) / 8;
+        const rad = i % 2 === 0 ? r * 1.08 : r * 0.78;
+        const px = Math.cos(a) * rad;
+        const py = Math.sin(a) * rad;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+    }
+  }
+
+  private drawRemotePlayers(ctx: CanvasRenderingContext2D, sim: GameSimulation): void {
+    for (const rp of sim.remotePlayers.values()) {
+      if (!rp.alive) continue;
+      const r = 16 * rp.visualScale;
+      const skin = getSkinById(rp.skinId);
+      const loadout = getLoadoutById(rp.loadoutId);
+      const bodyColor = skin.isRainbow
+        ? `hsl(${(performance.now() * 0.18) % 360}, 90%, 62%)`
+        : skin.bodyColor || loadout.color;
+      const accent = skin.accentColor || loadout.accent;
+
+      ctx.save();
+      ctx.translate(rp.x, rp.y);
+
+      // Rakip dış halkası (kırmızımsı PvP vurgusu)
+      ctx.strokeStyle = 'rgba(251, 113, 133, 0.55)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(0, 0, r + 5, 0, Math.PI * 2);
+      ctx.stroke();
+
+      if (skin.flagPattern && rp.hitFlashTimer <= 0) {
+        this.drawFlagHull(ctx, r, skin.flagPattern, skin.flagColors);
+      } else if (skin.pattern && skin.pattern !== 'solid' && rp.hitFlashTimer <= 0) {
+        this.drawPatternHull(ctx, r, skin, bodyColor);
+      } else {
+        ctx.fillStyle = rp.hitFlashTimer > 0 ? '#ffffff' : bodyColor;
+        ctx.beginPath();
+        ctx.arc(0, 0, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.save();
+      ctx.rotate(rp.aimAngle);
+      ctx.fillStyle = accent;
+      ctx.beginPath();
+      ctx.moveTo(r + 7, 0);
+      ctx.lineTo(r - 5, -5);
+      ctx.lineTo(r - 5, 5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+
+      // İsim etiketi ve canlı Can çubuğu
+      const bw = 46;
+      const hpRatio = Math.max(0, Math.min(1, rp.hp / Math.max(1, rp.maxHp)));
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+      ctx.fillRect(-bw / 2, -r - 15, bw, 5);
+      ctx.fillStyle = '#4ade80';
+      ctx.fillRect(-bw / 2, -r - 15, bw * hpRatio, 5);
+
+      ctx.font = '700 11px "Inter", "Segoe UI", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillText(rp.name, 0, -r - 21);
+
+      ctx.restore();
+    }
+  }
+
+  private drawOrbitals(ctx: CanvasRenderingContext2D, sim: GameSimulation): void {
+    const p = sim.player;
+    const count = p.stats.orbitals;
+    if (count <= 0) return;
+
+    const orbitRadius = 66;
+    ctx.save();
+    ctx.strokeStyle = 'rgba(192, 132, 252, 0.22)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, orbitRadius, 0, Math.PI * 2);
+    ctx.stroke();
+
+    for (let i = 0; i < count; i++) {
+      const angle = p.orbitalAngle + (i * Math.PI * 2) / count;
+      const ox = p.x + Math.cos(angle) * orbitRadius;
+      const oy = p.y + Math.sin(angle) * orbitRadius;
+
+      ctx.save();
+      ctx.translate(ox, oy);
+      ctx.rotate(angle + Math.PI / 2);
+      ctx.fillStyle = '#d8b4fe';
+      ctx.beginPath();
+      ctx.moveTo(0, -11);
+      ctx.lineTo(6, 0);
+      ctx.lineTo(0, 11);
+      ctx.lineTo(-6, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  private drawPlayer(ctx: CanvasRenderingContext2D, sim: GameSimulation): void {
+    const p = sim.player;
+    // Seviye atladıkça kontrol ettiğimiz yuvarlak da büyür
+    const r = p.radius * sim.getPlayerVisualScale();
+
+    ctx.save();
+    ctx.translate(p.x, p.y);
+
+    // Invulnerability ring
+    if (p.invulnTimer > 0) {
+      ctx.strokeStyle = 'rgba(224, 242, 254, 0.7)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(0, 0, r + 7, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    // Subtle outer glow
+    ctx.fillStyle = p.hitFlashTimer > 0 ? 'rgba(255,255,255,0.45)' : 'rgba(56, 189, 248, 0.16)';
+    ctx.beginPath();
+    ctx.arc(0, 0, r + 6, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Directional aim indicator + hull (or country flag pattern)
+    const skin = sim.getEquippedSkin();
+    const bodyColor = sim.isRainbowSkinActive()
+      ? `hsl(${(performance.now() * 0.18) % 360}, 90%, 62%)`
+      : p.color;
+
+    if (skin.flagPattern && p.hitFlashTimer <= 0) {
+      this.drawFlagHull(ctx, r, skin.flagPattern, skin.flagColors);
+      ctx.strokeStyle = 'rgba(248, 250, 252, 0.72)';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.rotate(p.aimAngle);
+    } else if (skin.pattern && skin.pattern !== 'solid' && p.hitFlashTimer <= 0) {
+      this.drawPatternHull(ctx, r, skin, bodyColor);
+      ctx.strokeStyle = 'rgba(15, 23, 42, 0.85)';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.rotate(p.aimAngle);
+    } else {
+      ctx.rotate(p.aimAngle);
+      ctx.fillStyle = p.hitFlashTimer > 0 ? '#ffffff' : bodyColor;
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    // Crisp forward turret nose
+    ctx.fillStyle = p.accent;
+    ctx.beginPath();
+    ctx.moveTo(r + 7, 0);
+    ctx.lineTo(r - 5, -6);
+    ctx.lineTo(r - 5, 6);
+    ctx.closePath();
+    ctx.fill();
+
+    // Center core (bayrak ve özel desen skinlerinde deseni kapatmamak için gizlenir)
+    if (!skin.flagPattern && (!skin.pattern || skin.pattern === 'solid')) {
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.arc(0, 0, 5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.restore();
+  }
+
+  private drawPatternHull(ctx: CanvasRenderingContext2D, r: number, skin: SkinDef, bodyColor: string): void {
+    const accent = skin.accentColor || '#ffffff';
+    const pat = skin.pattern;
+    const t = performance.now() * 0.003;
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, Math.PI * 2);
+    ctx.clip();
+
+    ctx.fillStyle = bodyColor;
+    ctx.fillRect(-r, -r, r * 2, r * 2);
+
+    if (pat === 'ring') {
+      ctx.strokeStyle = accent;
+      ctx.lineWidth = r * 0.24;
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.56, 0, Math.PI * 2);
+      ctx.stroke();
+    } else if (pat === 'split') {
+      ctx.fillStyle = accent;
+      ctx.beginPath();
+      ctx.moveTo(-r, r);
+      ctx.lineTo(r, -r);
+      ctx.lineTo(r, r);
+      ctx.closePath();
+      ctx.fill();
+    } else if (pat === 'stripes') {
+      ctx.fillStyle = accent;
+      ctx.rotate(-Math.PI / 4);
+      for (let x = -r * 1.5; x < r * 1.5; x += r * 0.55) {
+        ctx.fillRect(x, -r * 1.5, r * 0.22, r * 3);
+      }
+    } else if (pat === 'checker') {
+      ctx.fillStyle = accent;
+      ctx.fillRect(0, -r, r, r);
+      ctx.fillRect(-r, 0, r, r);
+    } else if (pat === 'star') {
+      ctx.fillStyle = accent;
+      ctx.beginPath();
+      for (let i = 0; i < 10; i++) {
+        const a = (i * Math.PI) / 5 - Math.PI / 2;
+        const rad = i % 2 === 0 ? r * 0.68 : r * 0.3;
+        const px = Math.cos(a) * rad;
+        const py = Math.sin(a) * rad;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.fill();
+    } else if (pat === 'core') {
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.62, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = accent;
+      ctx.beginPath();
+      ctx.arc(0, 0, r * (0.34 + Math.sin(t * 2) * 0.06), 0, Math.PI * 2);
+      ctx.fill();
+    } else if (pat === 'spiral' || pat === 'plasma') {
+      ctx.rotate(t * (pat === 'plasma' ? 1.8 : 0.8));
+      ctx.strokeStyle = accent;
+      ctx.lineWidth = r * 0.2;
+      for (let k = 0; k < 3; k++) {
+        ctx.rotate((Math.PI * 2) / 3);
+        ctx.beginPath();
+        ctx.arc(r * 0.32, 0, r * 0.42, 0, Math.PI);
+        ctx.stroke();
+      }
+    } else if (pat === 'hex') {
+      ctx.strokeStyle = accent;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      for (let i = 0; i < 6; i++) {
+        const a = (i * Math.PI) / 3;
+        const px = Math.cos(a) * r * 0.62;
+        const py = Math.sin(a) * r * 0.62;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.stroke();
+    } else if (pat === 'eye') {
+      ctx.fillStyle = accent;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, r * 0.68, r * 0.42, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.26, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (pat === 'smile') {
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.arc(-r * 0.28, -r * 0.18, r * 0.13, 0, Math.PI * 2);
+      ctx.arc(r * 0.28, -r * 0.18, r * 0.13, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.arc(0, r * 0.05, r * 0.38, 0.15 * Math.PI, 0.85 * Math.PI);
+      ctx.stroke();
+    } else if (pat === 'target') {
+      ctx.strokeStyle = accent;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.55, 0, Math.PI * 2);
+      ctx.moveTo(-r, 0);
+      ctx.lineTo(r, 0);
+      ctx.moveTo(0, -r);
+      ctx.lineTo(0, r);
+      ctx.stroke();
+    }
+
+    ctx.restore();
+  }
+
+  private drawFlagHull(ctx: CanvasRenderingContext2D, r: number, flag: FlagPattern, colors?: string[]): void {
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, Math.PI * 2);
+    ctx.clip();
+
+    if (flag === 'tr') {
+      ctx.fillStyle = '#e30a17';
+      ctx.fillRect(-r, -r, r * 2, r * 2);
+      // Hilal
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(-r * 0.16, 0, r * 0.46, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#e30a17';
+      ctx.beginPath();
+      ctx.arc(-r * 0.04, 0, r * 0.36, 0, Math.PI * 2);
+      ctx.fill();
+      // Yıldız
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(r * 0.34, 0, r * 0.16, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (flag === 'az') {
+      ctx.fillStyle = '#00b5e2';
+      ctx.fillRect(-r, -r, r * 2, r * 0.67);
+      ctx.fillStyle = '#ef3340';
+      ctx.fillRect(-r, -r * 0.33, r * 2, r * 0.66);
+      ctx.fillStyle = '#509e2f';
+      ctx.fillRect(-r, r * 0.33, r * 2, r * 0.67);
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(-r * 0.06, 0, r * 0.24, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ef3340';
+      ctx.beginPath();
+      ctx.arc(r * 0.02, 0, r * 0.19, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (flag === 'de') {
+      ctx.fillStyle = '#111827';
+      ctx.fillRect(-r, -r, r * 2, r * 0.67);
+      ctx.fillStyle = '#dd0000';
+      ctx.fillRect(-r, -r * 0.33, r * 2, r * 0.66);
+      ctx.fillStyle = '#ffce00';
+      ctx.fillRect(-r, r * 0.33, r * 2, r * 0.67);
+    } else if (flag === 'jp') {
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(-r, -r, r * 2, r * 2);
+      ctx.fillStyle = '#bc002d';
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.48, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (flag === 'br') {
+      ctx.fillStyle = '#009c3b';
+      ctx.fillRect(-r, -r, r * 2, r * 2);
+      ctx.fillStyle = '#ffdf00';
+      ctx.beginPath();
+      ctx.moveTo(0, -r * 0.72);
+      ctx.lineTo(r * 0.82, 0);
+      ctx.lineTo(0, r * 0.72);
+      ctx.lineTo(-r * 0.82, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#002776';
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.36, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (flag === 'us') {
+      for (let s = 0; s < 7; s++) {
+        ctx.fillStyle = s % 2 === 0 ? '#b22234' : '#ffffff';
+        ctx.fillRect(-r, -r + (s * r * 2) / 7, r * 2, (r * 2) / 7 + 1);
+      }
+      ctx.fillStyle = '#3c3b6e';
+      ctx.fillRect(-r, -r, r * 1.05, r * 1.05);
+    } else if (flag === 'gb') {
+      ctx.fillStyle = '#012169';
+      ctx.fillRect(-r, -r, r * 2, r * 2);
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = r * 0.36;
+      ctx.beginPath();
+      ctx.moveTo(-r, -r);
+      ctx.lineTo(r, r);
+      ctx.moveTo(r, -r);
+      ctx.lineTo(-r, r);
+      ctx.moveTo(-r, 0);
+      ctx.lineTo(r, 0);
+      ctx.moveTo(0, -r);
+      ctx.lineTo(0, r);
+      ctx.stroke();
+      ctx.strokeStyle = '#c8102e';
+      ctx.lineWidth = r * 0.2;
+      ctx.beginPath();
+      ctx.moveTo(-r, 0);
+      ctx.lineTo(r, 0);
+      ctx.moveTo(0, -r);
+      ctx.lineTo(0, r);
+      ctx.stroke();
+    } else if (flag === 'kr') {
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(-r, -r, r * 2, r * 2);
+      ctx.fillStyle = '#cd2e3a';
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.5, Math.PI, 0);
+      ctx.fill();
+      ctx.fillStyle = '#0047a0';
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.5, 0, Math.PI);
+      ctx.fill();
+    } else if (flag === 'tricolor_h' && colors && colors.length >= 3) {
+      ctx.fillStyle = colors[0];
+      ctx.fillRect(-r, -r, r * 2, r * 0.67);
+      ctx.fillStyle = colors[1];
+      ctx.fillRect(-r, -r * 0.33, r * 2, r * 0.66);
+      ctx.fillStyle = colors[2];
+      ctx.fillRect(-r, r * 0.33, r * 2, r * 0.67);
+    } else if (flag === 'tricolor_v' && colors && colors.length >= 3) {
+      ctx.fillStyle = colors[0];
+      ctx.fillRect(-r, -r, r * 0.67, r * 2);
+      ctx.fillStyle = colors[1];
+      ctx.fillRect(-r * 0.33, -r, r * 0.66, r * 2);
+      ctx.fillStyle = colors[2];
+      ctx.fillRect(r * 0.33, -r, r * 0.67, r * 2);
+    } else if (flag === 'bicolor_h' && colors && colors.length >= 2) {
+      ctx.fillStyle = colors[0];
+      ctx.fillRect(-r, -r, r * 2, r);
+      ctx.fillStyle = colors[1];
+      ctx.fillRect(-r, 0, r * 2, r);
+    }
+
+    ctx.restore();
+  }
+
+  private drawProjectiles(ctx: CanvasRenderingContext2D, sim: GameSimulation): void {
+    for (const proj of sim.projectiles) {
+      ctx.save();
+      // Büyümüş oyuncu mermilerine yumuşak bir enerji halesi
+      if (proj.fromPlayer && proj.radius > 7) {
+        ctx.globalAlpha = 0.22;
+        ctx.fillStyle = proj.color;
+        ctx.beginPath();
+        ctx.arc(proj.x, proj.y, proj.radius * 1.7, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+      }
+      ctx.fillStyle = proj.color;
+      ctx.beginPath();
+      ctx.arc(proj.x, proj.y, proj.radius, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Bright inner core for high contrast
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(proj.x, proj.y, proj.radius * 0.45, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  private drawShockwaves(ctx: CanvasRenderingContext2D, sim: GameSimulation): void {
+    for (const sw of sim.shockwaves) {
+      const alpha = Math.max(0, sw.life / sw.maxLife);
+      ctx.save();
+      ctx.globalAlpha = alpha * 0.85;
+      ctx.strokeStyle = sw.color;
+      ctx.lineWidth = sw.lineWidth;
+      ctx.beginPath();
+      ctx.arc(sw.x, sw.y, sw.radius, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  private drawLightningArcs(ctx: CanvasRenderingContext2D, sim: GameSimulation): void {
+    for (const arc of sim.lightningArcs) {
+      const alpha = Math.max(0, arc.life / arc.maxLife);
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.strokeStyle = arc.color;
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      arc.points.forEach((pt, idx) => {
+        if (idx === 0) ctx.moveTo(pt.x, pt.y);
+        else ctx.lineTo(pt.x, pt.y);
+      });
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  private drawParticles(ctx: CanvasRenderingContext2D, sim: GameSimulation): void {
+    for (const pt of sim.particles) {
+      const alpha = Math.max(0, pt.life / pt.maxLife);
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = pt.color;
+      ctx.fillRect(pt.x - pt.size / 2, pt.y - pt.size / 2, pt.size, pt.size);
+      ctx.restore();
+    }
+  }
+
+  private drawFloatingTexts(ctx: CanvasRenderingContext2D, sim: GameSimulation): void {
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    for (const ft of sim.floatingTexts) {
+      const alpha = Math.max(0, ft.life / ft.maxLife);
+      ctx.globalAlpha = alpha;
+      ctx.font = `700 ${Math.round(13 * ft.scale)}px "Inter", "Segoe UI", system-ui, sans-serif`;
+      ctx.fillStyle = 'rgba(7, 11, 18, 0.8)';
+      ctx.fillText(ft.text, ft.x + 1, ft.y + 1);
+      ctx.fillStyle = ft.color;
+      ctx.fillText(ft.text, ft.x, ft.y);
+    }
+    ctx.restore();
+  }
+}
