@@ -192,6 +192,7 @@ export interface SaveData {
   difficulty: DifficultyMode;
   selectedBiome: BiomeId;
   selectedUltimate: UltimateId;
+  unlockedUltimates: UltimateId[];
   rankPoints: number;
   shards: number;
   blueStones: number;

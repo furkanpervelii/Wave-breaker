@@ -546,20 +546,28 @@ export class UIController {
     const ultWrap = document.getElementById('ultimate-picker')!;
     ultWrap.innerHTML = '';
     for (const u of ULTIMATES) {
-      const active = (this.save.selectedUltimate ?? 'inferno') === u.id;
+      const unlocked = this.save.unlockedUltimates.includes(u.id);
+      const active = unlocked && (this.save.selectedUltimate ?? 'inferno') === u.id;
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = `ult-card ${active ? 'active' : ''}`;
+      btn.className = `ult-card ${active ? 'active' : ''} ${unlocked ? '' : 'locked'}`.trim();
       btn.style.setProperty('--ult-color', u.color);
       btn.innerHTML = `
-        <div class="ult-card-head"><span>${u.icon}</span> <strong>${u.name}</strong></div>
+        <div class="ult-card-head">
+          <span>${u.icon}</span> <strong>${u.name}</strong>
+          ${unlocked ? '' : `<span class="lock-badge" style="margin-left:auto;">◆ ${formatNum(u.shardCost)}</span>`}
+        </div>
         <div class="ult-card-desc">${lang === 'en' ? u.descEn : u.descTr}</div>
       `;
       btn.addEventListener('click', () => {
-        this.save.selectedUltimate = u.id;
-        persistSaveData(this.save);
-        this.actions.onSaveChanged(this.save);
-        this.renderBiomesAndUltimates();
+        if (unlocked) {
+          this.save.selectedUltimate = u.id;
+          persistSaveData(this.save);
+          this.actions.onSaveChanged(this.save);
+          this.renderBiomesAndUltimates();
+        } else {
+          this.openArmory('title', 'store');
+        }
       });
       ultWrap.appendChild(btn);
     }
@@ -945,6 +953,61 @@ export class UIController {
         this.renderHub();
       });
     });
+
+    // Wave Breaker Özel Saldırı Sistemleri (Oyun Parası / Kristal ile Satın Alım)
+    let ultStoreEl = document.getElementById('store-ultimates-section');
+    if (!ultStoreEl) {
+      ultStoreEl = document.createElement('div');
+      ultStoreEl.id = 'store-ultimates-section';
+      ultStoreEl.className = 'store-ult-section';
+      topRow.insertAdjacentElement('afterend', ultStoreEl);
+    }
+    const lang = this.save.language ?? 'tr';
+    ultStoreEl.innerHTML = `
+      <div class="section-title" style="margin: 10px 0 8px;">⚡ WAVE BREAKER ÖZEL SALDIRILARI (◆ KRİSTAL İLE AÇ)</div>
+      <div class="armory-grid" id="store-ult-grid"></div>
+    `;
+    const ultGrid = ultStoreEl.querySelector('#store-ult-grid')!;
+    for (const u of ULTIMATES) {
+      const unlocked = this.save.unlockedUltimates.includes(u.id);
+      const equipped = unlocked && this.save.selectedUltimate === u.id;
+      const canAfford = !unlocked && this.save.shards >= u.shardCost;
+      const card = document.createElement('div');
+      card.className = `armory-item ${u.shardCost >= 1200 ? 'armory-master' : ''}`;
+      card.innerHTML = `
+        <div class="armory-item-head">
+          <div class="armory-item-name" style="color:${u.color}">${u.icon} ${u.name}</div>
+          <span class="tag-badge" style="color:${unlocked ? '#4ade80' : '#fbbf24'}">${unlocked ? 'AÇIK' : 'ÖZEL SALDIRI'}</span>
+        </div>
+        <div class="armory-item-desc">${lang === 'en' ? u.descEn : u.descTr}</div>
+        <div class="armory-item-foot">
+          <span class="armory-effect">Tuş: Q / E · 100 Enerji</span>
+          ${
+            unlocked
+              ? `<button type="button" class="${equipped ? 'buy-btn' : 'secondary-btn'} ult-store-btn" ${equipped ? 'disabled' : ''}>${equipped ? 'KUŞANILDI ✔' : 'KUŞAN'}</button>`
+              : `<button type="button" class="buy-btn ult-store-btn" ${canAfford ? '' : 'disabled'}>◆ ${formatNum(u.shardCost)}</button>`
+          }
+        </div>
+      `;
+      card.querySelector('.ult-store-btn')!.addEventListener('click', () => {
+        if (unlocked) {
+          this.save.selectedUltimate = u.id;
+          persistSaveData(this.save);
+          this.actions.onSaveChanged(this.save);
+          this.renderArmory();
+          this.renderHub();
+        } else if (this.save.shards >= u.shardCost) {
+          this.save.shards -= u.shardCost;
+          this.save.unlockedUltimates.push(u.id);
+          this.save.selectedUltimate = u.id;
+          persistSaveData(this.save);
+          this.actions.onSaveChanged(this.save);
+          this.renderArmory();
+          this.renderHub();
+        }
+      });
+      ultGrid.appendChild(card);
+    }
 
     // Kategori Filtre Çubuğu (330+ Skin)
     const filterBar = document.getElementById('skin-filter-bar')!;

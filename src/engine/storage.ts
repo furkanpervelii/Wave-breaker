@@ -11,6 +11,7 @@ export function createDefaultSave(): SaveData {
     difficulty: 'normal',
     selectedBiome: 'obsidian',
     selectedUltimate: 'inferno',
+    unlockedUltimates: ['inferno'],
     rankPoints: 0,
     shards: 0,
     blueStones: 0,
@@ -107,12 +108,17 @@ export function loadSaveData(): SaveData {
       parsed.selectedBiome === 'volcano' || parsed.selectedBiome === 'glacier' || parsed.selectedBiome === 'cyber'
         ? parsed.selectedBiome
         : 'obsidian';
-    const selectedUltimate: UltimateId =
+    const unlockedUltimates: UltimateId[] =
+      Array.isArray(parsed.unlockedUltimates) && parsed.unlockedUltimates.length > 0
+        ? Array.from(new Set(['inferno' as UltimateId, ...parsed.unlockedUltimates]))
+        : ['inferno'];
+    const rawUlt: UltimateId =
       parsed.selectedUltimate === 'frost_breaker' ||
       parsed.selectedUltimate === 'thunderstorm' ||
       parsed.selectedUltimate === 'dark_guardian'
         ? parsed.selectedUltimate
         : 'inferno';
+    const selectedUltimate: UltimateId = unlockedUltimates.includes(rawUlt) ? rawUlt : 'inferno';
 
     const pq = parsed.quests;
     const defaultQuests = createDefaultQuestProgress();
@@ -140,6 +146,7 @@ export function loadSaveData(): SaveData {
       difficulty,
       selectedBiome,
       selectedUltimate,
+      unlockedUltimates,
       rankPoints:
         typeof parsed.rankPoints === 'number' && Number.isFinite(parsed.rankPoints)
           ? Math.max(0, Math.floor(parsed.rankPoints))

@@ -63,6 +63,7 @@ export interface UltimateDef {
   name: string;
   icon: string;
   color: string;
+  shardCost: number;
   descTr: string;
   descEn: string;
 }
@@ -73,6 +74,7 @@ export const ULTIMATES: UltimateDef[] = [
     name: 'Inferno',
     icon: '🔥',
     color: '#ef4444',
+    shardCost: 0,
     descTr: 'Çevredeki düşmanları ateşe verir.',
     descEn: 'Ignites nearby enemies in flames.',
   },
@@ -81,6 +83,7 @@ export const ULTIMATES: UltimateDef[] = [
     name: 'Frost Breaker',
     icon: '❄️',
     color: '#38bdf8',
+    shardCost: 450,
     descTr: 'Düşmanları geçici olarak dondurur.',
     descEn: 'Temporarily freezes nearby enemies.',
   },
@@ -89,6 +92,7 @@ export const ULTIMATES: UltimateDef[] = [
     name: 'Thunderstorm',
     icon: '⚡',
     color: '#facc15',
+    shardCost: 1200,
     descTr: 'Zincirleme yıldırım saldırısı.',
     descEn: 'Unleashes chain-lightning strikes.',
   },
@@ -97,6 +101,7 @@ export const ULTIMATES: UltimateDef[] = [
     name: 'Dark Guardian',
     icon: '🛡️',
     color: '#a855f7',
+    shardCost: 2500,
     descTr: 'Geçici kalkan ve alan hasarı.',
     descEn: 'Temporary shield and area blast.',
   },
