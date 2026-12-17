@@ -700,7 +700,7 @@ export class UIController {
       if (owned) {
         actionsHtml = `<button type="button" class="${equipped ? 'buy-btn' : 'secondary-btn'} skin-equip-btn" ${equipped ? 'disabled' : ''}>${equipped ? 'KUŞANILDI ✔' : 'KUŞAN'}</button>`;
       } else if (skin.isFree) {
-        actionsHtml = `<button type="button" class="free-claim-btn skin-claim-free">🎁 ÜCRETSİZ AL</button>`;
+        actionsHtml = `<button type="button" class="free-claim-btn skin-claim-free">📺 REKLAM İZLE KAZAN</button>`;
       } else {
         const blueBtn =
           typeof skin.blueStoneCost === 'number' && skin.blueStoneCost > 0
@@ -738,7 +738,7 @@ export class UIController {
       `;
 
       el.querySelector('.skin-equip-btn')?.addEventListener('click', () => this.equipSkin(skin.id));
-      el.querySelector('.skin-claim-free')?.addEventListener('click', () => this.claimFreeSkin(skin.id));
+      el.querySelector('.skin-claim-free')?.addEventListener('click', () => this.claimFreeSkin(skin.id, skin.name));
       el.querySelector('.skin-buy-blue')?.addEventListener('click', () => {
         if (typeof skin.blueStoneCost === 'number') this.buySkinWithBlueStones(skin.id, skin.blueStoneCost);
       });
@@ -752,14 +752,17 @@ export class UIController {
     }
   }
 
-  private claimFreeSkin(id: SkinId): void {
-    if (!this.save.ownedSkins.includes(id)) {
-      this.save.ownedSkins.push(id);
-    }
-    this.save.equippedSkin = id;
-    persistSaveData(this.save);
-    this.actions.onSaveChanged(this.save);
-    this.renderStore();
+  private claimFreeSkin(id: SkinId, name: string): void {
+    this.playRewardedAd(`${name} Kostümü`, () => {
+      if (!this.save.ownedSkins.includes(id)) {
+        this.save.ownedSkins.push(id);
+      }
+      this.save.equippedSkin = id;
+      persistSaveData(this.save);
+      this.actions.onSaveChanged(this.save);
+      this.renderArmory();
+      this.renderHub();
+    });
   }
 
   private buySkinWithBlueStones(id: SkinId, cost: number): void {
