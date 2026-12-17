@@ -80,6 +80,7 @@ export class UIController {
   private screenTitle = document.getElementById('screen-title')!;
   private screenArmory = document.getElementById('screen-armory')!;
   private screenQuests = document.getElementById('screen-quests')!;
+  private screenHelp = document.getElementById('screen-help')!;
   private screenSettings = document.getElementById('screen-settings')!;
   private screenLevelUp = document.getElementById('screen-levelup')!;
   private screenPause = document.getElementById('screen-pause')!;
@@ -147,6 +148,7 @@ export class UIController {
       this.rankedBoardEl.classList.add('hidden');
       this.screenArmory.classList.add('hidden');
       this.screenQuests.classList.add('hidden');
+      this.screenHelp.classList.add('hidden');
       this.screenSettings.classList.add('hidden');
       this.renderHub();
       this.updateTitleGuideTip();
@@ -463,6 +465,8 @@ export class UIController {
     const isFirstTime = this.save.bestRun.totalRuns === 0 && this.save.unlockedLoadouts.length <= 1;
     const compactStart = isFirstTime && !this.showAdvancedModes;
     this.screenTitle.classList.toggle('first-run-mode', compactStart);
+    document.getElementById('hub-side-stats')!.classList.toggle('hidden', compactStart);
+    document.getElementById('hub-league-badge')!.classList.toggle('hidden', compactStart);
     document.getElementById('btn-start-ranked')!.classList.toggle('hidden', compactStart);
     this.inputPlayerName.classList.add('hidden');
     document.getElementById('btn-show-ranked')!.classList.toggle('hidden', !compactStart);
@@ -1566,6 +1570,17 @@ export class UIController {
         this.renderHub();
       }
     });
+
+    document.getElementById('btn-help-open')!.addEventListener('click', () => {
+      this.screenTitle.classList.add('hidden');
+      this.screenHelp.classList.remove('hidden');
+    });
+    const closeHelp = () => {
+      this.screenHelp.classList.add('hidden');
+      this.screenTitle.classList.remove('hidden');
+    };
+    document.getElementById('btn-help-close')!.addEventListener('click', closeHelp);
+    document.getElementById('btn-help-done')!.addEventListener('click', closeHelp);
 
     document.getElementById('btn-settings-open')!.addEventListener('click', () => this.openSettings('title'));
     document.getElementById('btn-pause-settings')!.addEventListener('click', () => this.openSettings('paused'));

@@ -2318,3 +2318,26 @@ button {
 .lang-select:hover {
   border-color: var(--accent-cyan);
 }
+
+.help-icon-btn {
+  min-width: 36px;
+  font-weight: 900;
+  color: var(--accent-cyan);
+  border-color: rgba(53, 228, 255, 0.45);
+}
+
+/* İlk girişte tek sütunlu ferah odak: Donanım + Mod + OYNA */
+.first-run-mode .hub-grid {
+  grid-template-columns: 1fr;
+}
+
+.first-run-mode #hub-ad-banner {
+  display: none;
+}
+
+.first-run-mode #lbl-ultimate-title,
+.first-run-mode #ultimate-picker,
+.first-run-mode #lbl-biome-title,
+.first-run-mode #biome-picker {
+  display: none;
+}

@@ -9,42 +9,64 @@
     <div id="app">
       <canvas id="game-canvas"></canvas>
 
-      <!-- Sağ Taraf Mini Oyun Rehberi Kartı (Ana Ekranda ve Oyun İçinde Hazır) -->
-      <aside id="guide-mini-card" class="guide-mini-card" aria-label="Oyun Rehberi">
+      <!-- Yardım / Nasıl Oynanır & Kontroller Penceresi (? butonundan açılır) -->
+      <div id="screen-help" class="overlay-screen hidden">
+        <div class="modal-card">
+          <div class="modal-header">
+            <h2>? NASIL OYNANIR &amp; KONTROLLER</h2>
+            <button id="btn-help-close" class="ghost-btn">✕ Kapat</button>
+          </div>
+          <div class="guide-mini-body" style="padding: 4px 0 12px;">
+            <div class="guide-row">
+              <span class="guide-dot dot-cyan"></span>
+              <span><strong>Otomatik Nişan:</strong> Silah en yakın düşmana ateş eder. Sen kaçışa odaklan!</span>
+            </div>
+            <div class="guide-row">
+              <span class="guide-dot dot-white"></span>
+              <span><strong>Atılma (Boşluk / Shift):</strong> Kısa dokunulmazlık verir, kırmızı saldırı hatlarından sıyrıl.</span>
+            </div>
+            <div class="guide-row">
+              <span class="guide-dot dot-xp"></span>
+              <span><strong>Mavi XP:</strong> Seviye atlatır ve yükseltme kartlarını otomatik ekler.</span>
+            </div>
+            <div class="guide-row">
+              <span class="guide-dot dot-shard"></span>
+              <span><strong>Sarı Kristal (◆):</strong> Cephanelik'te kalıcı güç, yeni donanım ve özel saldırı açar.</span>
+            </div>
+            <div class="guide-row">
+              <span class="guide-dot dot-cyan"></span>
+              <span><strong>Mavi Taş (💠):</strong> Dalga, Elit/Boss ve Görevlerden kazanılır; <em>Mağaza</em>'da bonuslu özel kostümler açar.</span>
+            </div>
+            <div class="guide-row">
+              <span class="guide-dot dot-violet"></span>
+              <span><strong>Wave Breaker (Q / E):</strong> Enerji %100 olunca güçlü enerji dalgası patlat!</span>
+            </div>
+            <div class="guide-row">
+              <span class="guide-dot dot-red"></span>
+              <span><strong>Her 3. Dalga:</strong> Özgün saldırılara sahip Boss gelir; yüksek ödül bırakır!</span>
+            </div>
+          </div>
+          <div class="controls-box">
+            <div class="section-title">KONTROLLER</div>
+            <div class="control-row"><span class="keycap">WASD</span> / <span class="keycap">OKLAR</span> <span>Hareket (veya Joystick / Fare)</span></div>
+            <div class="control-row"><span class="keycap">BOŞLUK</span> / <span class="keycap">SHIFT</span> <span>Atılma (dokunulmazlık)</span></div>
+            <div class="control-row"><span class="keycap">Q</span> / <span class="keycap">E</span> <span>Wave Breaker Özel Saldırı</span></div>
+            <div class="control-row"><span class="keycap">ESC</span> <span>Duraklat</span> <span class="keycap">M</span> <span>Sessize Al</span></div>
+          </div>
+          <div class="modal-footer">
+            <button id="btn-help-done" class="primary-btn">Anladım</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Gizli rehber referansı (eski JS uyumluluğu) -->
+      <aside id="guide-mini-card" class="guide-mini-card hidden" aria-hidden="true">
         <div class="guide-mini-header">
-          <span class="guide-mini-title">? NASIL OYNANIR</span>
-          <button id="btn-guide-toggle" class="guide-toggle-btn" type="button" title="Rehberi Gizle/Göster (H)">−</button>
+          <span class="guide-mini-title">?</span>
+          <button id="btn-guide-toggle" class="guide-toggle-btn" type="button">−</button>
         </div>
         <div class="guide-mini-body">
-          <div id="guide-live-tip" class="guide-live-tip">▶ Donanımını seç ve <strong>Koşuya Başla</strong> ile arenaya gir!</div>
-          <div class="guide-row">
-            <span class="guide-dot dot-cyan"></span>
-            <span><strong>Otomatik Nişan:</strong> Silah en yakın düşmana ateş eder. Sen kaçışa odaklan!</span>
-          </div>
-          <div class="guide-row">
-            <span class="guide-dot dot-white"></span>
-            <span><strong>Atılma (Boşluk):</strong> Kısa dokunulmazlık verir, kırmızı saldırı hatlarından sıyrıl.</span>
-          </div>
-          <div class="guide-row">
-            <span class="guide-dot dot-xp"></span>
-            <span><strong>Mavi XP:</strong> Seviye atlatır ve yükseltme kartlarını otomatik ekler.</span>
-          </div>
-          <div class="guide-row">
-            <span class="guide-dot dot-shard"></span>
-            <span><strong>Sarı Kristal (◆):</strong> Cephanelik'te kalıcı güç, yeni donanım ve özel saldırı açar.</span>
-          </div>
-          <div class="guide-row">
-            <span class="guide-dot dot-cyan"></span>
-            <span><strong>Mavi Taş (💠):</strong> Dalga, Elit/Boss ve Görevlerden kazanılır; <em>Mağaza</em>'da bonuslu özel kostümler açar.</span>
-          </div>
-          <div class="guide-row">
-            <span class="guide-dot dot-violet"></span>
-            <span><strong>Sinerji (2 / 4):</strong> Aynı etiketten kart biriktirip ekstra pasif güç aç.</span>
-          </div>
-          <div class="guide-row">
-            <span class="guide-dot dot-red"></span>
-            <span><strong>Her 3. Dalga:</strong> Elit <em>Muhafız</em> boss gelir; yüksek ödül bırakır!</span>
-          </div>
+          <div id="guide-live-tip" class="guide-live-tip"></div>
         </div>
       </aside>
 
@@ -213,6 +235,7 @@
                 <option value="hi">🇮🇳 हिन्दी</option>
                 <option value="id">🇮🇩 Indonesia</option>
               </select>
+              <button id="btn-help-open" class="ghost-btn help-icon-btn" title="Nasıl Oynanır & Kontroller">?</button>
               <button id="btn-settings-open" class="ghost-btn" title="Ayarlar">⚙ Ayarlar</button>
               <button id="btn-mute-hub" class="ghost-btn" title="Sesi Aç/Kapat">🔊 Ses</button>
             </div>
@@ -230,7 +253,7 @@
               <div id="biome-picker" class="biome-picker"></div>
             </section>
 
-            <section class="hub-section hub-side">
+            <section id="hub-side-stats" class="hub-section hub-side">
               <div class="section-title">EN İYİ KOŞU</div>
               <div class="stats-grid">
                 <div class="stat-tile">
@@ -249,14 +272,6 @@
                   <div class="stat-label">TOPLAM KOŞU</div>
                   <div id="total-runs" class="stat-val mono">0</div>
                 </div>
-              </div>
-
-              <div class="controls-box">
-                <div class="section-title">KONTROLLER</div>
-                <div class="control-row"><span class="keycap">WASD</span> / <span class="keycap">OKLAR</span> <span>Hareket (veya Fare basılı tut)</span></div>
-                <div class="control-row"><span class="keycap">BOŞLUK</span> / <span class="keycap">SHIFT</span> <span>Atılma (kısa dokunulmazlık)</span></div>
-                <div class="control-row"><span class="keycap">1</span> <span class="keycap">2</span> <span class="keycap">3</span> <span>Yükseltme kartı seç</span></div>
-                <div class="control-row"><span class="keycap">ESC</span> <span>Duraklat</span> <span class="keycap">M</span> <span>Sessize Al</span></div>
               </div>
               <div id="guide-dock"></div>
             </section>
