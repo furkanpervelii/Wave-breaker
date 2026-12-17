@@ -27,6 +27,7 @@ export interface Settings {
   graphicsQuality: GraphicsQuality;
   neonGlow: boolean;
   particleDensity: ParticleDensity;
+  joystickSensitivity: number;
 }
 
 export interface ArmoryUpgradeDef {
@@ -471,6 +472,9 @@ export interface RunSummary {
   level: number;
   bossesKilled: number;
   megaBossesKilled: number;
+  totalDamageDealt: number;
+  critsLanded: number;
+  maxCombo: number;
   difficulty: DifficultyMode;
   shardsEarned: number;
   blueStonesEarned: number;

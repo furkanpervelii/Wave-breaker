@@ -1167,9 +1167,10 @@ export class CanvasRenderer {
   }
 
   private drawProjectiles(ctx: CanvasRenderingContext2D, sim: GameSimulation): void {
-    // 1. Katman: Oyuncu mermileri — şık, uzatılmış lazer kapsülleri (ekranı boğmaz)
+    // 1. Katman: Oyuncu mermileri — şık, uzatılmış lazer kapsülleri (ekran dışındakiler çizilmez)
     for (const proj of sim.projectiles) {
       if (!proj.fromPlayer) continue;
+      if (!this.isInView(proj.x, proj.y, proj.radius + 24)) continue;
       ctx.save();
       const angle = Math.atan2(proj.vy, proj.vx);
       ctx.translate(proj.x, proj.y);
@@ -1194,6 +1195,7 @@ export class CanvasRenderer {
     const dangerPulse = 1 + Math.sin(performance.now() * 0.018) * 0.14;
     for (const proj of sim.projectiles) {
       if (proj.fromPlayer) continue;
+      if (!this.isInView(proj.x, proj.y, proj.radius + 24)) continue;
       ctx.save();
       ctx.translate(proj.x, proj.y);
 

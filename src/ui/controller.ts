@@ -407,12 +407,16 @@ export class UIController {
     } else {
       causeEl.classList.add('hidden');
     }
-    document.getElementById('summary-shards')!.textContent = formatNum(summary.shardsEarned);
-    document.getElementById('summary-blue-stones')!.textContent = formatNum(summary.blueStonesEarned);
+    this.animateCounter(document.getElementById('summary-shards')!, summary.shardsEarned);
+    this.animateCounter(document.getElementById('summary-blue-stones')!, summary.blueStonesEarned);
     document.getElementById('summary-wave')!.textContent = String(summary.wave);
     document.getElementById('summary-time')!.textContent = formatTime(summary.timeSec);
     document.getElementById('summary-kills')!.textContent = String(summary.kills);
     document.getElementById('summary-level')!.textContent = String(summary.level);
+    document.getElementById('summary-damage')!.textContent = formatNum(summary.totalDamageDealt);
+    document.getElementById('summary-crits')!.textContent = formatNum(summary.critsLanded);
+    document.getElementById('summary-combo')!.textContent = `${summary.maxCombo}x`;
+    document.getElementById('summary-bosses')!.textContent = String(summary.bossesKilled);
 
     this.lastRunShardsEarned = summary.shardsEarned;
     this.doubleShardsClaimed = false;
@@ -546,6 +550,22 @@ export class UIController {
     setText('#screen-pause h2', t.pauseTitle);
     setText('#btn-resume', t.resumeBtn);
     setText('#btn-quit-run', t.quitBtn);
+    setText('.diff-btn.diff-easy', t.easy);
+    setText('.diff-btn.diff-normal', t.normal);
+    const hardBtn = document.querySelector('.diff-btn.diff-hard');
+    if (hardBtn) hardBtn.innerHTML = `${t.hard} <span class="diff-bonus">+%60◆</span>`;
+  }
+
+  private animateCounter(el: HTMLElement, target: number): void {
+    const start = performance.now();
+    const duration = 550;
+    const step = (now: number) => {
+      const p = Math.min(1, (now - start) / duration);
+      const eased = 1 - Math.pow(1 - p, 3);
+      el.textContent = formatNum(Math.round(target * eased));
+      if (p < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
   }
 
   private renderBiomesAndUltimates(): void {
@@ -1408,6 +1428,9 @@ export class UIController {
     (document.getElementById('opt-neon-glow') as HTMLInputElement).checked = this.save.settings.neonGlow ?? true;
     (document.getElementById('opt-graphics-quality') as HTMLSelectElement).value = this.save.settings.graphicsQuality ?? 'high';
     (document.getElementById('opt-particle-density') as HTMLSelectElement).value = this.save.settings.particleDensity ?? 'high';
+    const sens = this.save.settings.joystickSensitivity ?? 1.0;
+    (document.getElementById('opt-joy-sens') as HTMLInputElement).value = String(sens);
+    document.getElementById('lbl-joy-sens')!.textContent = `${sens.toFixed(1)}x`;
     this.mobileControlsEl.classList.toggle('hidden', !this.save.settings.virtualJoystick);
     this.syncDifficultyButtons();
     this.updateMuteButtons();
@@ -1572,6 +1595,15 @@ export class UIController {
     const partEl = document.getElementById('opt-particle-density') as HTMLSelectElement;
     partEl.addEventListener('change', () => {
       this.save.settings.particleDensity = partEl.value as SaveData['settings']['particleDensity'];
+      persistSaveData(this.save);
+      this.actions.onSaveChanged(this.save);
+    });
+
+    const joySensEl = document.getElementById('opt-joy-sens') as HTMLInputElement;
+    joySensEl.addEventListener('input', () => {
+      const v = Math.max(0.6, Math.min(1.6, parseFloat(joySensEl.value) || 1.0));
+      this.save.settings.joystickSensitivity = v;
+      document.getElementById('lbl-joy-sens')!.textContent = `${v.toFixed(1)}x`;
       persistSaveData(this.save);
       this.actions.onSaveChanged(this.save);
     });

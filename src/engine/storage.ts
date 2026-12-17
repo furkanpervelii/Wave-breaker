@@ -59,6 +59,7 @@ export function createDefaultSave(): SaveData {
       graphicsQuality: 'high',
       neonGlow: true,
       particleDensity: 'high',
+      joystickSensitivity: 1.0,
     },
     quests: createDefaultQuestProgress(),
   };

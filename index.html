@@ -402,6 +402,10 @@
                 <option value="high" selected>Yüksek</option>
               </select>
             </label>
+            <label class="setting-row">
+              <span>Joystick Hassasiyeti (<span id="lbl-joy-sens" class="mono">1.0x</span>)</span>
+              <input id="opt-joy-sens" type="range" min="0.6" max="1.6" step="0.1" value="1.0" />
+            </label>
           </div>
 
           <div class="modal-footer">
@@ -484,6 +488,25 @@
             <div class="stat-tile">
               <div class="stat-label">SEVİYE</div>
               <div id="summary-level" class="stat-val mono">1</div>
+            </div>
+          </div>
+
+          <div class="stats-grid stats-grid-4" style="margin-top: -6px;">
+            <div class="stat-tile">
+              <div class="stat-label">TOPLAM HASAR</div>
+              <div id="summary-damage" class="stat-val mono">0</div>
+            </div>
+            <div class="stat-tile">
+              <div class="stat-label">KRİTİK VURUŞ</div>
+              <div id="summary-crits" class="stat-val mono">0</div>
+            </div>
+            <div class="stat-tile">
+              <div class="stat-label">EN YÜKSEK KOMBO</div>
+              <div id="summary-combo" class="stat-val mono">0x</div>
+            </div>
+            <div class="stat-tile">
+              <div class="stat-label">YENİLEN BOSS</div>
+              <div id="summary-bosses" class="stat-val mono">0</div>
             </div>
           </div>
 

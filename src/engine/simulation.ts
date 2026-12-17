@@ -105,6 +105,9 @@ export class GameSimulation {
   public kills = 0;
   public bossesKilledInRun = 0;
   public megaBossesKilledInRun = 0;
+  public totalDamageDealt = 0;
+  public critsLanded = 0;
+  public maxComboInRun = 0;
   public pvpBonusScore = 0;
   public shardsInRun = 0;
   public blueStonesInRun = 0;
@@ -317,6 +320,9 @@ export class GameSimulation {
     this.kills = 0;
     this.bossesKilledInRun = 0;
     this.megaBossesKilledInRun = 0;
+    this.totalDamageDealt = 0;
+    this.critsLanded = 0;
+    this.maxComboInRun = 0;
     this.pvpBonusScore = 0;
     this.shardsInRun = 0;
     this.blueStonesInRun = 0;
@@ -1812,6 +1818,8 @@ export class GameSimulation {
     if (e.hp <= 0) return;
 
     e.hp -= amount;
+    this.totalDamageDealt += amount;
+    if (isCrit) this.critsLanded += 1;
     e.hitFlashTimer = 0.09;
 
     const dx = e.x - sourceX;
@@ -1844,8 +1852,10 @@ export class GameSimulation {
       this.enemies.splice(idx, 1);
     }
 
+    this.orbitalHitCooldowns.delete(e.id);
     this.kills += 1;
     this.comboCount += 1;
+    if (this.comboCount > this.maxComboInRun) this.maxComboInRun = this.comboCount;
     this.comboTimer = 3.2;
     const ultGainMult = 1 + this.player.stats.waveDoubleLevel * 0.25;
     this.ultEnergy = Math.min(100, this.ultEnergy + (e.isBoss ? 30 : e.isElite ? 12 : 5) * ultGainMult);
@@ -2074,6 +2084,9 @@ export class GameSimulation {
       level: this.level,
       bossesKilled: this.bossesKilledInRun,
       megaBossesKilled: this.megaBossesKilledInRun,
+      totalDamageDealt: Math.round(this.totalDamageDealt),
+      critsLanded: this.critsLanded,
+      maxCombo: this.maxComboInRun,
       difficulty: this.saveData.difficulty ?? 'normal',
       shardsEarned: totalShards,
       blueStonesEarned: Math.max(2, this.blueStonesInRun + this.wave),
@@ -2259,6 +2272,7 @@ export class GameSimulation {
   }
 
   private spawnShockwave(x: number, y: number, maxRadius: number, color: string, lineWidth: number): void {
+    if (this.shockwaves.length >= 36) this.shockwaves.shift();
     this.shockwaves.push({
       x,
       y,
@@ -2272,6 +2286,7 @@ export class GameSimulation {
   }
 
   private spawnFloatingText(x: number, y: number, text: string, color: string, scale = 1): void {
+    if (this.floatingTexts.length >= 45) this.floatingTexts.shift();
     this.floatingTexts.push({
       x,
       y,

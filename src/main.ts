@@ -251,9 +251,10 @@ function updateJoystickFromPoint(clientX: number, clientY: number): void {
   const kx = Math.cos(angle) * clamped;
   const ky = Math.sin(angle) * clamped;
 
+  const sens = ui.getSave().settings.joystickSensitivity ?? 1.0;
   joyKnob.style.transform = `translate(${kx}px, ${ky}px)`;
-  input.joyX = kx / JOY_MAX_RADIUS;
-  input.joyY = ky / JOY_MAX_RADIUS;
+  input.joyX = Math.max(-1, Math.min(1, (kx / JOY_MAX_RADIUS) * sens));
+  input.joyY = Math.max(-1, Math.min(1, (ky / JOY_MAX_RADIUS) * sens));
 }
 
 function resetJoystick(): void {
