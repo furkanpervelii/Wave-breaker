@@ -820,6 +820,33 @@ export class CanvasRenderer {
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
+
+    // Silah türüne özgü ateşleme namlu parlaması (Muzzle Flash)
+    if (p.muzzleFlashTimer && p.muzzleFlashTimer > 0) {
+      const mAlpha = p.muzzleFlashTimer / 0.09;
+      ctx.globalAlpha = mAlpha;
+      const flashColor =
+        sim.weaponEvolution === 'hyper_railcannon'
+          ? '#35E4FF'
+          : sim.weaponEvolution === 'storm_lance'
+            ? '#B34BFA'
+            : sim.weaponEvolution === 'supernova_cannon'
+              ? '#FF8A2B'
+              : '#7dd3fc';
+      ctx.fillStyle = flashColor;
+      ctx.beginPath();
+      ctx.moveTo(r + 6, 0);
+      ctx.lineTo(r + 22, -7 * mAlpha);
+      ctx.lineTo(r + 28, 0);
+      ctx.lineTo(r + 22, 7 * mAlpha);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(r + 10, 0, 4.5 * mAlpha, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    }
     ctx.restore();
 
     // Invulnerability ring

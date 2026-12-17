@@ -280,6 +280,7 @@ export interface PlayerEntity {
   invulnTimer: number;
   hitFlashTimer: number;
   fireCooldown: number;
+  muzzleFlashTimer?: number;
   novaTimer: number;
   orbitalAngle: number;
   stats: PlayerStats;
@@ -475,6 +476,7 @@ export interface RunSummary {
   blueStonesEarned: number;
   pickedCards: { card: UpgradeCardDef; count: number }[];
   victory: boolean;
+  deathCause?: string;
 }
 
 export interface HudSnapshot {

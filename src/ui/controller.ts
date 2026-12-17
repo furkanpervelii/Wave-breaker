@@ -400,6 +400,13 @@ export class UIController {
         : summary.victory
           ? 'ARENA FETHEDİLDİ'
           : 'DALGA KIRICI DÜŞTÜ';
+    const causeEl = document.getElementById('gameover-death-cause')!;
+    if (!summary.victory && summary.deathCause) {
+      causeEl.textContent = `☠ Ölüm Nedeni: ${summary.deathCause}`;
+      causeEl.classList.remove('hidden');
+    } else {
+      causeEl.classList.add('hidden');
+    }
     document.getElementById('summary-shards')!.textContent = formatNum(summary.shardsEarned);
     document.getElementById('summary-blue-stones')!.textContent = formatNum(summary.blueStonesEarned);
     document.getElementById('summary-wave')!.textContent = String(summary.wave);

@@ -96,6 +96,7 @@ export class GameSimulation {
   private pendingDoubleWaveTimer = 0;
   private particlePool: Particle[] = [];
   private trailTimer = 0;
+  private lastDamageSource = 'Arena kuşatması';
 
   public wave = 1;
   public waveTimer = 0;
@@ -307,6 +308,7 @@ export class GameSimulation {
     this.damageVignetteTimer = 0;
     this.levelUpCelebrationTimer = 0;
     this.pendingDoubleWaveTimer = 0;
+    this.lastDamageSource = 'Arena kuşatması';
 
     this.wave = 1;
     this.waveTimer = 0;
@@ -1093,6 +1095,7 @@ export class GameSimulation {
 
     if (p.invulnTimer > 0) p.invulnTimer = Math.max(0, p.invulnTimer - dt);
     if (p.hitFlashTimer > 0) p.hitFlashTimer = Math.max(0, p.hitFlashTimer - dt);
+    if (p.muzzleFlashTimer && p.muzzleFlashTimer > 0) p.muzzleFlashTimer = Math.max(0, p.muzzleFlashTimer - dt);
     if (p.dashCooldownTimer > 0) p.dashCooldownTimer = Math.max(0, p.dashCooldownTimer - dt);
 
     // Movement vector (WASD/Oklar -> Sanal Joystick -> Fare)
@@ -1211,6 +1214,7 @@ export class GameSimulation {
   private firePlayerVolley(baseAngle: number): void {
     const p = this.player;
     const s = p.stats;
+    p.muzzleFlashTimer = 0.09;
     const count = s.projectileCount;
     const spreadStep = count > 1 ? Math.min(0.16, 0.42 / count) : 0;
     // Seviye atladıkça mermiler büyür (görsel + isabet alanı), en fazla 2.2 kat
@@ -1397,7 +1401,7 @@ export class GameSimulation {
         // Enemy projectile hitting player
         const dist = Math.hypot(p.x - proj.x, p.y - proj.y);
         if (dist <= p.radius + proj.radius) {
-          this.damagePlayer(proj.damage);
+          this.damagePlayer(proj.damage, 'Düşman plazma mermisi');
           this.projectiles.splice(i, 1);
         }
       }
@@ -1568,9 +1572,27 @@ export class GameSimulation {
           }
         }
       } else {
-        // Swarmer & Bruiser chase
-        e.vx += (dirX * e.speed * speedMult - e.vx) * Math.min(1, dt * 7);
-        e.vy += (dirY * e.speed * speedMult - e.vy) * Math.min(1, dt * 7);
+        // Swarmer & Bruiser: anti-kiting kuşatma davranışı (bazı sürüler oyuncunun önüne keser)
+        let tx = dirX;
+        let ty = dirY;
+        if (e.kind === 'swarmer' && dist > 110) {
+          if (e.id % 3 === 0) {
+            const leadX = p.x + p.vx * 0.45 - e.x;
+            const leadY = p.y + p.vy * 0.45 - e.y;
+            const ld = Math.hypot(leadX, leadY) || 1;
+            tx = leadX / ld;
+            ty = leadY / ld;
+          } else if (e.id % 3 === 1) {
+            // Yandan kuşatma eğrisi
+            tx = dirX - dirY * 0.32;
+            ty = dirY + dirX * 0.32;
+            const ld = Math.hypot(tx, ty) || 1;
+            tx /= ld;
+            ty /= ld;
+          }
+        }
+        e.vx += (tx * e.speed * speedMult - e.vx) * Math.min(1, dt * 7);
+        e.vy += (ty * e.speed * speedMult - e.vy) * Math.min(1, dt * 7);
       }
 
       // Soft separation from neighboring enemies
@@ -1598,7 +1620,16 @@ export class GameSimulation {
       // Contact damage with player
       const pDist = Math.hypot(p.x - e.x, p.y - e.y);
       if (pDist < p.radius + e.radius - 2) {
-        this.damagePlayer(e.damage);
+        const label = e.isBoss
+          ? `${e.name ?? 'Boss'} saldırısı`
+          : e.isElite
+            ? `Elit ${e.kind === 'bruiser' ? 'Zırhlı' : e.kind === 'dasher' ? 'Atılımcı' : 'Sürü'} çarpması`
+            : e.kind === 'bruiser'
+              ? 'Ağır Zırhlı ezmesi'
+              : e.kind === 'dasher'
+                ? 'Atılımcı hücumu'
+                : 'Sürü kuşatması';
+        this.damagePlayer(e.damage, label);
       }
     }
   }
@@ -1823,6 +1854,7 @@ export class GameSimulation {
     }
     if (e.isBoss) this.bossesKilledInRun += 1;
     if (e.isFinal) this.megaBossesKilledInRun += 1;
+    this.audio.playKill(e.isBoss);
     // Güçlü neon patlama: geometrik parçalanma kıymıkları + ölüm şok halkası + zemin aydınlanması
     this.spawnParticles(e.x, e.y, e.isBoss ? 44 : 14, e.color, e.isBoss ? 330 : 220, 'shard');
     this.spawnFloorFlash(e.x, e.y, e.isBoss ? 220 : e.radius * 3.4, e.color, e.isBoss ? 0.55 : 0.24);
@@ -1880,10 +1912,11 @@ export class GameSimulation {
     }
   }
 
-  private damagePlayer(amount: number): void {
+  private damagePlayer(amount: number, source = 'Arena kuşatması'): void {
     const p = this.player;
     if (this.phase !== 'playing' || p.invulnTimer > 0 || this.darkShieldTimer > 0) return;
 
+    this.lastDamageSource = source;
     p.stats.hp = Math.max(0, p.stats.hp - amount);
     p.invulnTimer = this.getDifficultyConfig().invulnSec;
     p.hitFlashTimer = 0.16;
@@ -2046,6 +2079,7 @@ export class GameSimulation {
       blueStonesEarned: Math.max(2, this.blueStonesInRun + this.wave),
       pickedCards: cardList,
       victory,
+      deathCause: victory ? undefined : this.lastDamageSource,
     };
 
     this.setPhase('gameover');

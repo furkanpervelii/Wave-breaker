@@ -3,6 +3,7 @@ export class AudioEngine {
   private enabled = true;
   private lastShootTime = 0;
   private lastHitTime = 0;
+  private lastKillTime = 0;
   private lastPickupTime = 0;
   private lastShockTime = 0;
   private lastExplosionTime = 0;
@@ -70,17 +71,52 @@ export class AudioEngine {
 
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
-    osc.type = isCrit ? 'square' : 'sine';
-    osc.frequency.setValueAtTime(isCrit ? 680 : 280, now);
-    osc.frequency.exponentialRampToValueAtTime(isCrit ? 240 : 95, now + 0.055);
+    osc.type = isCrit ? 'triangle' : 'sine';
+    osc.frequency.setValueAtTime(isCrit ? 1120 : 280, now);
+    osc.frequency.exponentialRampToValueAtTime(isCrit ? 420 : 95, now + (isCrit ? 0.09 : 0.055));
 
-    gain.gain.setValueAtTime(isCrit ? 0.08 : 0.05, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+    gain.gain.setValueAtTime(isCrit ? 0.095 : 0.05, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + (isCrit ? 0.095 : 0.06));
 
     osc.connect(gain);
     gain.connect(ctx.destination);
     osc.start(now);
-    osc.stop(now + 0.065);
+    osc.stop(now + 0.1);
+
+    if (isCrit) {
+      // Kristal netliğinde ikincil kritik vuruş tınısı
+      const chime = ctx.createOscillator();
+      const cg = ctx.createGain();
+      chime.type = 'sine';
+      chime.frequency.setValueAtTime(1680, now);
+      chime.frequency.exponentialRampToValueAtTime(2200, now + 0.06);
+      cg.gain.setValueAtTime(0.05, now);
+      cg.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+      chime.connect(cg);
+      cg.connect(ctx.destination);
+      chime.start(now);
+      chime.stop(now + 0.075);
+    }
+  }
+
+  public playKill(isBoss = false): void {
+    const ctx = this.getContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    if (!isBoss && now - this.lastKillTime < 0.05) return;
+    this.lastKillTime = now;
+
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = isBoss ? 'sawtooth' : 'triangle';
+    osc.frequency.setValueAtTime(isBoss ? 190 : 340 + Math.random() * 80, now);
+    osc.frequency.exponentialRampToValueAtTime(isBoss ? 48 : 90, now + (isBoss ? 0.28 : 0.09));
+    gain.gain.setValueAtTime(isBoss ? 0.12 : 0.07, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + (isBoss ? 0.3 : 0.1));
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + (isBoss ? 0.31 : 0.11));
   }
 
   public playShock(): void {
