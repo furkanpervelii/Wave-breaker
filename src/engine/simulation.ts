@@ -167,16 +167,16 @@ export class GameSimulation {
     }
     return {
       label: 'ORTA',
-      hpMult: 1.0,
-      dmgMult: 1.0,
-      speedMult: 1.0,
-      spawnIntervalMult: 1.0,
-      maxEnemiesMult: 1.0,
-      healChance: 0.05,
-      healAmt: 20,
+      hpMult: 1.12,
+      dmgMult: 1.12,
+      speedMult: 1.05,
+      spawnIntervalMult: 0.93,
+      maxEnemiesMult: 1.08,
+      healChance: 0.045,
+      healAmt: 19,
       eliteMinLevel: 4,
-      shardMult: 1.2,
-      invulnSec: 0.5,
+      shardMult: 1.25,
+      invulnSec: 0.47,
     };
   }
 
