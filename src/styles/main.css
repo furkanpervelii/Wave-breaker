@@ -1734,6 +1734,12 @@ button {
     font-size: 1.75rem;
   }
 
+  /* Mobilde ipucu / nasıl oynanır kartını tamamen gizle */
+  #guide-mini-card,
+  #guide-dock {
+    display: none !important;
+  }
+
   /* Mobil HUD taşmasını önle ve Joystick'i Can/XP barının üstüne temiz oturt */
   .hud-top {
     padding: 8px 10px;
