@@ -1,0 +1,444 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <title>DALGA KIRICI — Arena Hayatta Kalma</title>
+    <script type="module" crossorigin src="./assets/index-BeLDqBmh.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-On9P6T4y.css">
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="game-canvas"></canvas>
+
+      <!-- Sağ Taraf Mini Oyun Rehberi Kartı (Ana Ekranda ve Oyun İçinde Hazır) -->
+      <aside id="guide-mini-card" class="guide-mini-card" aria-label="Oyun Rehberi">
+        <div class="guide-mini-header">
+          <span class="guide-mini-title">? NASIL OYNANIR</span>
+          <button id="btn-guide-toggle" class="guide-toggle-btn" type="button" title="Rehberi Gizle/Göster (H)">−</button>
+        </div>
+        <div class="guide-mini-body">
+          <div id="guide-live-tip" class="guide-live-tip">▶ Donanımını seç ve <strong>Koşuya Başla</strong> ile arenaya gir!</div>
+          <div class="guide-row">
+            <span class="guide-dot dot-cyan"></span>
+            <span><strong>Otomatik Nişan:</strong> Silah en yakın düşmana ateş eder. Sen kaçışa odaklan!</span>
+          </div>
+          <div class="guide-row">
+            <span class="guide-dot dot-white"></span>
+            <span><strong>Atılma (Boşluk):</strong> Kısa dokunulmazlık verir, kırmızı saldırı hatlarından sıyrıl.</span>
+          </div>
+          <div class="guide-row">
+            <span class="guide-dot dot-xp"></span>
+            <span><strong>Mavi XP:</strong> Seviye atlatır ve 3 yükseltme kartı sunar (<span class="keycap">1</span><span class="keycap">2</span><span class="keycap">3</span>).</span>
+          </div>
+          <div class="guide-row">
+            <span class="guide-dot dot-shard"></span>
+            <span><strong>Sarı Kristal:</strong> Cephanelik'te kalıcı güç ve yeni donanım açar.</span>
+          </div>
+          <div class="guide-row">
+            <span class="guide-dot dot-violet"></span>
+            <span><strong>Sinerji (2 / 4):</strong> Aynı etiketten kart biriktirip ekstra pasif güç aç.</span>
+          </div>
+          <div class="guide-row">
+            <span class="guide-dot dot-red"></span>
+            <span><strong>Her 3. Dalga:</strong> Elit <em>Muhafız</em> boss gelir; yüksek ödül bırakır!</span>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Aktif HUD -->
+      <div id="hud" class="hud hidden" aria-live="polite">
+        <div class="hud-top">
+          <div class="hud-cluster">
+            <div class="hud-pill hud-wave">
+              <span class="hud-label">DALGA</span>
+              <span id="hud-wave-num" class="hud-value">1</span>
+            </div>
+            <div class="hud-pill">
+              <span class="hud-label">SÜRE</span>
+              <span id="hud-timer" class="hud-value mono">00:00</span>
+            </div>
+            <div class="hud-pill">
+              <span class="hud-label">LEŞ</span>
+              <span id="hud-kills" class="hud-value mono">0</span>
+            </div>
+          </div>
+
+          <div id="hud-boss-bar" class="boss-bar hidden">
+            <div class="boss-bar-header">
+              <span id="hud-boss-name">MUHAFIZ</span>
+              <span id="hud-boss-hp-text" class="mono">0 / 0</span>
+            </div>
+            <div class="boss-bar-track">
+              <div id="hud-boss-fill" class="boss-bar-fill"></div>
+            </div>
+          </div>
+
+          <div class="hud-cluster">
+            <div class="hud-pill hud-shards">
+              <span class="shard-icon">◆</span>
+              <span id="hud-shards" class="hud-value mono">0</span>
+            </div>
+            <div class="hud-pill hud-blue">
+              <span class="blue-icon">💠</span>
+              <span id="hud-blue-stones" class="hud-value mono">0</span>
+            </div>
+            <div class="hud-pill">
+              <span class="hud-label">SVY</span>
+              <span id="hud-level" class="hud-value mono">1</span>
+            </div>
+            <button id="btn-mute-hud" class="icon-btn" title="Sesi Aç/Kapat (M)" aria-label="Sesi Aç veya Kapat">🔊</button>
+            <button id="btn-pause" class="icon-btn" title="Duraklat (Esc)" aria-label="Duraklat">⏸</button>
+          </div>
+        </div>
+
+        <div id="wave-banner" class="wave-banner hidden">
+          <div id="wave-banner-sub" class="wave-banner-sub">YAKLAŞIYOR</div>
+          <div id="wave-banner-title" class="wave-banner-title">DALGA 2</div>
+        </div>
+
+        <!-- Global Ranked Canlı İlk 10 Sıralama Tablosu -->
+        <aside id="ranked-board" class="ranked-board hidden" aria-label="Canlı İlk 10 Sıralama">
+          <div class="ranked-board-head">
+            <span class="ranked-title">🏆 İLK 10 SIRALAMA</span>
+            <span id="ranked-online" class="ranked-online mono">🌐 10</span>
+          </div>
+          <div id="ranked-list" class="ranked-list"></div>
+        </aside>
+
+        <div class="hud-bottom">
+          <div class="hud-status-row">
+            <div class="hp-box">
+              <div class="hp-header">
+                <span class="hud-label">CAN</span>
+                <span id="hud-hp-text" class="mono">100 / 100</span>
+              </div>
+              <div class="hp-track">
+                <div id="hud-hp-fill" class="hp-fill"></div>
+              </div>
+            </div>
+
+            <div class="dash-box">
+              <div class="dash-header">
+                <span class="hud-label">ATILMA</span>
+                <span class="keycap">BOŞLUK</span>
+              </div>
+              <div class="dash-track">
+                <div id="hud-dash-fill" class="dash-fill"></div>
+              </div>
+            </div>
+
+            <div id="hud-synergies" class="synergy-chips"></div>
+          </div>
+
+          <div class="xp-bar-wrap">
+            <div class="xp-track">
+              <div id="hud-xp-fill" class="xp-fill"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Mobil Sanal Joystick ve Atılma Butonu -->
+        <div id="mobile-controls" class="mobile-controls hidden">
+          <div id="joystick-zone" class="joystick-zone" aria-label="Sanal Joystick">
+            <div id="joystick-base" class="joystick-base">
+              <div id="joystick-knob" class="joystick-knob"></div>
+            </div>
+          </div>
+          <button id="btn-mobile-dash" type="button" class="mobile-dash-btn ready" aria-label="Atılma">
+            <span class="mobile-dash-icon">⚡</span>
+            <span class="mobile-dash-label">ATILMA</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Ana Menü / Üs Ekranı -->
+      <div id="screen-title" class="overlay-screen">
+        <div class="hub-card">
+          <div class="hub-header">
+            <div class="brand">
+              <div class="brand-kicker">ARENA HAYATTA KALMA ROGUELIKE</div>
+              <h1 class="brand-title">DALGA KIRICI</h1>
+              <div class="brand-sub">SÜRÜYÜ YAR · SİNERJİ KUR · HAYATTA KAL</div>
+            </div>
+            <div class="hub-top-actions">
+              <div id="hub-league-badge" class="league-badge" title="Ranked Lig & Kupa Puanı">
+                <span>🏆</span>
+                <span id="hub-league-name">Bronz</span>
+                <span id="hub-rank-points" class="mono">0</span>
+              </div>
+              <div class="shard-badge" title="Toplam Kristal (Kalıcı Para Birimi)">
+                <span class="shard-icon">◆</span>
+                <span id="hub-shards" class="mono">0</span>
+                <span class="shard-label">KRİSTAL</span>
+              </div>
+              <div class="blue-badge" title="Mavi Taş (Temel & Bayrak Skinleri)">
+                <span class="blue-icon">💠</span>
+                <span id="hub-blue-stones" class="mono">0</span>
+                <span class="blue-label">MAVİ TAŞ</span>
+              </div>
+              <button id="btn-settings-open" class="ghost-btn" title="Ayarlar">⚙ Ayarlar</button>
+              <button id="btn-mute-hub" class="ghost-btn" title="Sesi Aç/Kapat">🔊 Ses</button>
+            </div>
+          </div>
+
+          <div class="hub-grid">
+            <section class="hub-section">
+              <div class="section-title">DONANIM SEÇ</div>
+              <div id="loadout-list" class="loadout-list"></div>
+            </section>
+
+            <section class="hub-section hub-side">
+              <div class="section-title">EN İYİ KOŞU</div>
+              <div class="stats-grid">
+                <div class="stat-tile">
+                  <div class="stat-label">EN YÜKSEK DALGA</div>
+                  <div id="best-wave" class="stat-val mono">0</div>
+                </div>
+                <div class="stat-tile">
+                  <div class="stat-label">EN UZUN SÜRE</div>
+                  <div id="best-time" class="stat-val mono">00:00</div>
+                </div>
+                <div class="stat-tile">
+                  <div class="stat-label">REKOR LEŞ</div>
+                  <div id="best-kills" class="stat-val mono">0</div>
+                </div>
+                <div class="stat-tile">
+                  <div class="stat-label">TOPLAM KOŞU</div>
+                  <div id="total-runs" class="stat-val mono">0</div>
+                </div>
+              </div>
+
+              <div class="controls-box">
+                <div class="section-title">KONTROLLER</div>
+                <div class="control-row"><span class="keycap">WASD</span> / <span class="keycap">OKLAR</span> <span>Hareket (veya Fare basılı tut)</span></div>
+                <div class="control-row"><span class="keycap">BOŞLUK</span> / <span class="keycap">SHIFT</span> <span>Atılma (kısa dokunulmazlık)</span></div>
+                <div class="control-row"><span class="keycap">1</span> <span class="keycap">2</span> <span class="keycap">3</span> <span>Yükseltme kartı seç</span></div>
+                <div class="control-row"><span class="keycap">ESC</span> <span>Duraklat</span> <span class="keycap">M</span> <span>Sessize Al</span></div>
+              </div>
+              <div id="guide-dock"></div>
+            </section>
+          </div>
+
+          <div class="hub-footer">
+            <div class="hub-footer-left">
+              <button id="btn-armory-open" class="secondary-btn">⚔ CEPHANELİK</button>
+              <button id="btn-store-open" class="store-btn">✨ SKİNLER &amp; MAĞAZA</button>
+            </div>
+            <div class="hub-footer-right">
+              <input id="input-player-name" class="name-input" type="text" maxlength="16" placeholder="Takma Adın" aria-label="Takma Adın" />
+              <button id="btn-start-ranked" class="ranked-btn">🏆 RANKED (1-10)</button>
+              <button id="btn-start-run" class="primary-btn">▶ TEK OYUNCULU</button>
+            </div>
+          </div>
+
+          <!-- Oynanışı Engellemeyen Banner Reklam Alanı -->
+          <div id="hub-ad-banner" class="ad-banner">
+            <span class="ad-tag">REKLAM</span>
+            <span class="ad-copy">Dalga Kırıcı destekçi reklam alanı — Reklamsız oyna ve anında 2x Kristal al!</span>
+            <button id="btn-remove-ads-hub" type="button" class="ad-remove-btn">Reklamları Kaldır · ₺79,99</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Cephanelik Penceresi -->
+      <div id="screen-armory" class="overlay-screen hidden">
+        <div class="modal-card modal-wide">
+          <div class="modal-header">
+            <div>
+              <div class="brand-kicker">KALICI İLERLEME</div>
+              <h2>CEPHANELİK</h2>
+            </div>
+            <div class="hub-top-actions">
+              <div class="shard-badge">
+                <span class="shard-icon">◆</span>
+                <span id="armory-shards" class="mono">0</span>
+                <span class="shard-label">KRİSTAL</span>
+              </div>
+              <div class="blue-badge">
+                <span class="blue-icon">💠</span>
+                <span id="armory-blue-stones" class="mono">0</span>
+                <span class="blue-label">MAVİ TAŞ</span>
+              </div>
+              <button id="btn-armory-close" class="ghost-btn">✕ Geri</button>
+            </div>
+          </div>
+
+          <div class="armory-tabs">
+            <button id="tab-upgrades" class="tab-btn active">Kalıcı Yetenekler</button>
+            <button id="tab-loadouts" class="tab-btn">Donanım Aç</button>
+            <button id="tab-store" class="tab-btn">✨ Skinler &amp; Mağaza</button>
+          </div>
+          <div id="armory-summary-bar" class="armory-summary-bar"></div>
+
+          <div id="armory-upgrades-grid" class="armory-grid"></div>
+          <div id="armory-loadouts-grid" class="armory-grid hidden"></div>
+          <div id="armory-store-wrap" class="store-wrap hidden">
+            <div id="store-monetization-row" class="store-top-row"></div>
+            <div class="skin-filter-bar" id="skin-filter-bar"></div>
+            <div id="armory-skins-grid" class="armory-grid"></div>
+          </div>
+
+          <div class="modal-footer">
+            <div class="hub-footer-left">
+              <button id="btn-reset-save" class="danger-btn">Kayıtları Sıfırla</button>
+              <button id="btn-restore-purchases" class="ghost-btn">Satın Alımları Geri Yükle</button>
+            </div>
+            <button id="btn-armory-done" class="primary-btn">Tamam</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Ayarlar Penceresi -->
+      <div id="screen-settings" class="overlay-screen hidden">
+        <div class="modal-card">
+          <div class="modal-header">
+            <h2>AYARLAR</h2>
+            <button id="btn-settings-close" class="ghost-btn">✕ Kapat</button>
+          </div>
+
+          <div class="settings-list">
+            <label class="setting-row">
+              <span>Ses Efektleri (Web Audio)</span>
+              <input id="opt-audio" type="checkbox" checked />
+            </label>
+            <label class="setting-row">
+              <span>Ekran Sarsıntısı ve Vuruş Duraklaması</span>
+              <input id="opt-shake" type="checkbox" checked />
+            </label>
+            <label class="setting-row">
+              <span>Uçuşan Hasar Sayıları</span>
+              <input id="opt-dmg-nums" type="checkbox" checked />
+            </label>
+            <label class="setting-row">
+              <span>Fare Basılı Tutarak Yönlendirme</span>
+              <input id="opt-mouse-move" type="checkbox" checked />
+            </label>
+            <label class="setting-row">
+              <span>Sanal Joystick (Mobil Kontrol)</span>
+              <input id="opt-virtual-joystick" type="checkbox" />
+            </label>
+          </div>
+
+          <div class="modal-footer">
+            <button id="btn-settings-done" class="primary-btn">Kaydet ve Kapat</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Seviye Atlama Kart Seçimi -->
+      <div id="screen-levelup" class="overlay-screen hidden">
+        <div class="levelup-wrap">
+          <div class="levelup-header">
+            <div class="brand-kicker">SEVİYE ATLADIN</div>
+            <h2 id="levelup-title">BİR YÜKSELTME SEÇ</h2>
+            <div id="levelup-synergies" class="synergy-summary"></div>
+          </div>
+
+          <div id="card-choices" class="card-choices"></div>
+
+          <div class="levelup-footer">
+            <button id="btn-reroll" class="secondary-btn">
+              ↻ YENİLE (<span id="reroll-count" class="mono">2</span>)
+            </button>
+            <span class="hint-text"><span class="keycap">1</span> <span class="keycap">2</span> <span class="keycap">3</span> tuşlarına bas veya bir karta tıkla</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Duraklatma Ekranı -->
+      <div id="screen-pause" class="overlay-screen hidden">
+        <div class="modal-card modal-narrow">
+          <div class="modal-header">
+            <h2>DURAKLATILDI</h2>
+          </div>
+          <div id="pause-build-list" class="build-pills"></div>
+          <div class="pause-actions">
+            <button id="btn-resume" class="primary-btn">▶ DEVAM ET</button>
+            <button id="btn-pause-settings" class="secondary-btn">⚙ AYARLAR</button>
+            <button id="btn-quit-run" class="danger-btn">KOŞUYU BİTİR</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Oyun Sonu / Koşu Özeti -->
+      <div id="screen-gameover" class="overlay-screen hidden">
+        <div class="modal-card modal-wide">
+          <div class="modal-header">
+            <div>
+              <div id="gameover-kicker" class="brand-kicker">KOŞU TAMAMLANDI</div>
+              <h2 id="gameover-title">DALGA KIRICI DÜŞTÜ</h2>
+            </div>
+            <div class="hub-top-actions">
+              <div class="shard-badge shard-earned">
+                <span class="shard-icon">+◆</span>
+                <span id="summary-shards" class="mono">0</span>
+                <span class="shard-label">KRİSTAL</span>
+              </div>
+              <div class="blue-badge">
+                <span class="blue-icon">+💠</span>
+                <span id="summary-blue-stones" class="mono">0</span>
+                <span class="blue-label">MAVİ TAŞ</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="stats-grid stats-grid-4">
+            <div class="stat-tile">
+              <div class="stat-label">ULAŞILAN DALGA</div>
+              <div id="summary-wave" class="stat-val mono">1</div>
+            </div>
+            <div class="stat-tile">
+              <div class="stat-label">HAYATTA KALMA</div>
+              <div id="summary-time" class="stat-val mono">00:00</div>
+            </div>
+            <div class="stat-tile">
+              <div class="stat-label">YOK EDİLEN DÜŞMAN</div>
+              <div id="summary-kills" class="stat-val mono">0</div>
+            </div>
+            <div class="stat-tile">
+              <div class="stat-label">SEVİYE</div>
+              <div id="summary-level" class="stat-val mono">1</div>
+            </div>
+          </div>
+
+          <div class="section-title" style="margin-top: 16px;">DİZİLİM ÖZETİ</div>
+          <div id="summary-build" class="build-pills"></div>
+
+          <div class="summary-reward-row">
+            <button id="btn-double-shards" type="button" class="ad-reward-btn">📺 Reklam İzle → Kristali 2x Yap</button>
+          </div>
+
+          <div id="gameover-ad-banner" class="ad-banner" style="margin-top: 12px;">
+            <span class="ad-tag">REKLAM</span>
+            <span class="ad-copy">Tüm reklamları tek seferde kaldır ve 2x Kristali beklemeden al.</span>
+            <button id="btn-remove-ads-gameover" type="button" class="ad-remove-btn">Reklamları Kaldır · ₺79,99</button>
+          </div>
+
+          <div class="modal-footer">
+            <button id="btn-summary-hub" class="ghost-btn">Ana Üs</button>
+            <button id="btn-summary-armory" class="secondary-btn">⚔ CEPHANELİK</button>
+            <button id="btn-play-again" class="primary-btn">▶ TEKRAR OYNA</button>
+          </div>
+        </div>
+      </div>
+      <!-- Simüle Edilmiş Ödüllü Reklam Penceresi (Mobil AdMob Ön İzlemesi) -->
+      <div id="screen-ad" class="overlay-screen hidden">
+        <div class="modal-card modal-narrow ad-modal">
+          <div class="ad-modal-badge">ÖDÜLLÜ REKLAM (SİMÜLASYON)</div>
+          <h2 id="ad-modal-title">ÖDÜLÜN HAZIRLANIYOR</h2>
+          <p id="ad-modal-desc" class="muted-text" style="margin: 10px 0 18px;">
+            Mobilde burada Google AdMob video reklamı oynatılır. Süre dolunca ödülün otomatik hesabına eklenir.
+          </p>
+          <div class="ad-progress-track">
+            <div id="ad-progress-fill" class="ad-progress-fill"></div>
+          </div>
+          <div id="ad-countdown" class="ad-countdown mono">5 sn</div>
+          <div class="modal-footer" style="justify-content: center;">
+            <button id="btn-ad-cancel" type="button" class="ghost-btn">Vazgeç</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </body>
+</html>
