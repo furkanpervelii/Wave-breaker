@@ -166,12 +166,6 @@ window.addEventListener('keydown', (e) => {
     }
   }
 
-  if (code === 'KeyQ' || code === 'KeyE') {
-    if (sim.phase === 'playing') {
-      sim.triggerWaveBreakerUltimate();
-    }
-  }
-
   if (code === 'KeyM') {
     ui.toggleMute();
   }
@@ -293,14 +287,6 @@ btnMobileDash.addEventListener('pointerdown', (e) => {
     input.dashPressed = true;
   }
 });
-
-const triggerUltClick = (e: Event) => {
-  e.stopPropagation();
-  audio.unlock();
-  sim.triggerWaveBreakerUltimate();
-};
-document.getElementById('btn-ult-hud')?.addEventListener('click', triggerUltClick);
-document.getElementById('btn-mobile-ult')?.addEventListener('pointerdown', triggerUltClick);
 
 // Main animation loop
 let lastTime = performance.now();

@@ -1,5 +1,5 @@
 import { SYNERGY_BONUSES } from '../data/cards';
-import { BIOMES, getUltimateById, SEASONAL_REWARDS, ULTIMATES } from '../data/content';
+import { BIOMES, SEASONAL_REWARDS } from '../data/content';
 import { ALL_SKINS_VIP_PRODUCT, getSkinById, REMOVE_ADS_PRODUCT, SKINS } from '../data/cosmetics';
 import { I18N, isValidLanguage } from '../data/i18n';
 import { ARMORY_UPGRADES, getArmoryUpgradeCost, LOADOUTS } from '../data/loadouts';
@@ -178,22 +178,8 @@ export class UIController {
     this.hudDashFill.classList.toggle('ready', dashPct >= 99.5);
     this.btnMobileDash.classList.toggle('ready', dashPct >= 99.5);
 
-    // Wave Breaker Özel Saldırı barı
-    const ult = getUltimateById(snap.ultId);
-    const ultReady = snap.ultEnergy >= 100;
-    const ultBtn = document.getElementById('btn-ult-hud')!;
-    const t = I18N[this.save.language ?? 'tr'];
-    document.getElementById('hud-ult-name')!.textContent = `${ult.icon} ${ult.name.toUpperCase()}`;
-    document.getElementById('hud-ult-pct')!.textContent = ultReady ? t.hudUltReady : `${snap.ultEnergy}/100`;
-    (document.getElementById('hud-ult-fill') as HTMLElement).style.width = `${snap.ultEnergy}%`;
-    ultBtn.classList.toggle('ready', ultReady);
-
-    const mobUltBtn = document.getElementById('btn-mobile-ult')!;
-    document.getElementById('mobile-ult-icon')!.textContent = ult.icon;
-    document.getElementById('mobile-ult-label')!.textContent = ultReady ? '100%' : `${snap.ultEnergy}%`;
-    mobUltBtn.classList.toggle('ready', ultReady);
-
     // Kombo & Silah Evrimi rozetleri
+    const t = I18N[this.save.language ?? 'tr'];
     const comboEl = document.getElementById('hud-combo')!;
     comboEl.classList.toggle('hidden', snap.comboCount < 3);
     if (snap.comboCount >= 3) {
@@ -585,35 +571,6 @@ export class UIController {
 
   private renderBiomesAndUltimates(): void {
     const t = I18N[this.save.language ?? 'tr'];
-    const ultWrap = document.getElementById('ultimate-picker')!;
-    ultWrap.innerHTML = '';
-    for (const u of ULTIMATES) {
-      const unlocked = this.save.unlockedUltimates.includes(u.id);
-      const active = unlocked && (this.save.selectedUltimate ?? 'frost_breaker') === u.id;
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = `ult-card ${active ? 'active' : ''} ${unlocked ? '' : 'locked'}`.trim();
-      btn.style.setProperty('--ult-color', u.color);
-      btn.innerHTML = `
-        <div class="ult-card-head">
-          <span>${u.icon}</span> <strong>${u.name}</strong>
-          ${unlocked ? '' : `<span class="lock-badge" style="margin-left:auto;">◆ ${formatNum(u.shardCost)}</span>`}
-        </div>
-        <div class="ult-card-desc">${t.ultDesc[u.id]}</div>
-      `;
-      btn.addEventListener('click', () => {
-        if (unlocked) {
-          this.save.selectedUltimate = u.id;
-          persistSaveData(this.save);
-          this.actions.onSaveChanged(this.save);
-          this.renderBiomesAndUltimates();
-        } else {
-          this.openArmory('title', 'store');
-        }
-      });
-      ultWrap.appendChild(btn);
-    }
-
     const biomeWrap = document.getElementById('biome-picker')!;
     biomeWrap.innerHTML = '';
     for (const b of BIOMES) {
@@ -995,61 +952,6 @@ export class UIController {
         this.renderHub();
       });
     });
-
-    // Wave Breaker Özel Saldırı Sistemleri (Oyun Parası / Kristal ile Satın Alım)
-    let ultStoreEl = document.getElementById('store-ultimates-section');
-    if (!ultStoreEl) {
-      ultStoreEl = document.createElement('div');
-      ultStoreEl.id = 'store-ultimates-section';
-      ultStoreEl.className = 'store-ult-section';
-      topRow.insertAdjacentElement('afterend', ultStoreEl);
-    }
-    const lang = this.save.language ?? 'tr';
-    ultStoreEl.innerHTML = `
-      <div class="section-title" style="margin: 10px 0 8px;">⚡ WAVE BREAKER ÖZEL SALDIRILARI (◆ KRİSTAL İLE AÇ)</div>
-      <div class="armory-grid" id="store-ult-grid"></div>
-    `;
-    const ultGrid = ultStoreEl.querySelector('#store-ult-grid')!;
-    for (const u of ULTIMATES) {
-      const unlocked = this.save.unlockedUltimates.includes(u.id);
-      const equipped = unlocked && this.save.selectedUltimate === u.id;
-      const canAfford = !unlocked && this.save.shards >= u.shardCost;
-      const card = document.createElement('div');
-      card.className = `armory-item ${u.shardCost >= 1200 ? 'armory-master' : ''}`;
-      card.innerHTML = `
-        <div class="armory-item-head">
-          <div class="armory-item-name" style="color:${u.color}">${u.icon} ${u.name}</div>
-          <span class="tag-badge" style="color:${unlocked ? '#4ade80' : '#fbbf24'}">${unlocked ? 'AÇIK' : 'ÖZEL SALDIRI'}</span>
-        </div>
-        <div class="armory-item-desc">${lang === 'en' ? u.descEn : u.descTr}</div>
-        <div class="armory-item-foot">
-          <span class="armory-effect">Tuş: Q / E · 100 Enerji</span>
-          ${
-            unlocked
-              ? `<button type="button" class="${equipped ? 'buy-btn' : 'secondary-btn'} ult-store-btn" ${equipped ? 'disabled' : ''}>${equipped ? 'KUŞANILDI ✔' : 'KUŞAN'}</button>`
-              : `<button type="button" class="buy-btn ult-store-btn" ${canAfford ? '' : 'disabled'}>◆ ${formatNum(u.shardCost)}</button>`
-          }
-        </div>
-      `;
-      card.querySelector('.ult-store-btn')!.addEventListener('click', () => {
-        if (unlocked) {
-          this.save.selectedUltimate = u.id;
-          persistSaveData(this.save);
-          this.actions.onSaveChanged(this.save);
-          this.renderArmory();
-          this.renderHub();
-        } else if (this.save.shards >= u.shardCost) {
-          this.save.shards -= u.shardCost;
-          this.save.unlockedUltimates.push(u.id);
-          this.save.selectedUltimate = u.id;
-          persistSaveData(this.save);
-          this.actions.onSaveChanged(this.save);
-          this.renderArmory();
-          this.renderHub();
-        }
-      });
-      ultGrid.appendChild(card);
-    }
 
     // Kategori Filtre Çubuğu (330+ Skin)
     const filterBar = document.getElementById('skin-filter-bar')!;
