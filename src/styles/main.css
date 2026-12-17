@@ -1733,6 +1733,61 @@ button {
   .brand-title {
     font-size: 1.75rem;
   }
+
+  /* Mobil HUD taşmasını önle ve Joystick'i Can/XP barının üstüne temiz oturt */
+  .hud-top {
+    padding: 8px 10px;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .hud-group {
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .hud-pill {
+    padding: 4px 8px;
+    font-size: 0.74rem;
+  }
+
+  .hud-bottom {
+    padding: 0 12px 10px;
+    gap: 6px;
+  }
+
+  .hud-status-row {
+    gap: 8px;
+    flex-wrap: nowrap;
+  }
+
+  .dash-wrap {
+    display: none;
+  }
+
+  .hp-wrap {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .mobile-controls {
+    left: max(14px, env(safe-area-inset-left));
+    right: max(14px, env(safe-area-inset-right));
+    bottom: max(92px, calc(env(safe-area-inset-bottom) + 86px));
+  }
+
+  .joystick-zone {
+    width: 128px;
+    height: 128px;
+  }
+
+  .joystick-base {
+    width: 112px;
+    height: 112px;
+    border-color: rgba(56, 189, 248, 0.72);
+    background: rgba(10, 15, 26, 0.68);
+    box-shadow: 0 0 18px rgba(56, 189, 248, 0.25);
+  }
 }
 
 /* First-time launch focus: highlight ÖNCÜ & Tek Oyunculu */
