@@ -50,6 +50,7 @@ export interface InputState {
 export interface SimulationCallbacks {
   onPhaseChange: (phase: GamePhase) => void;
   onLevelUpChoices: (cards: UpgradeCardDef[], rerollsLeft: number, level: number) => void;
+  onAutoUpgradePicked?: (card: UpgradeCardDef, level: number) => void;
   onRunEnd: (summary: RunSummary) => void;
   onLocalShoot?: (shot: {
     x: number;
@@ -396,6 +397,12 @@ export class GameSimulation {
     const card = this.currentCardChoices[index];
     if (!card) return;
 
+    this.applyUpgradeCard(card);
+    this.currentCardChoices = [];
+    this.setPhase('playing');
+  }
+
+  private applyUpgradeCard(card: UpgradeCardDef): void {
     card.apply(this.player.stats);
     this.pickedCards.set(card.id, (this.pickedCards.get(card.id) ?? 0) + 1);
 
@@ -406,8 +413,31 @@ export class GameSimulation {
 
     this.spawnShockwave(this.player.x, this.player.y, 110, '#38bdf8', 3);
     this.audio.playPickup(true);
-    this.currentCardChoices = [];
-    this.setPhase('playing');
+  }
+
+  private pickBestAutoCard(choices: UpgradeCardDef[]): UpgradeCardDef {
+    const rarityScore: Record<UpgradeCardDef['rarity'], number> = {
+      common: 6,
+      rare: 16,
+      epic: 30,
+    };
+
+    let best = choices[0];
+    let bestScore = -Infinity;
+
+    for (const card of choices) {
+      let score = rarityScore[card.rarity] + Math.random() * 6;
+      for (const tag of card.tags) {
+        const c = this.synergyCounts[tag];
+        if (c === 1 || c === 3) score += 18; // Sinerji II veya IV açar
+        else if (c > 0) score += 7;
+      }
+      if (score > bestScore) {
+        bestScore = score;
+        best = card;
+      }
+    }
+    return best;
   }
 
   public rerollCards(): boolean {
@@ -1424,7 +1454,7 @@ export class GameSimulation {
 
   private gainXp(amount: number): void {
     this.xp += amount * this.player.stats.xpBonusMult;
-    if (this.xp >= this.xpToNext) {
+    while (this.xp >= this.xpToNext) {
       this.xp -= this.xpToNext;
       this.level += 1;
       // 50, 100, 200+ seviyelere kadar akıcı tırmanış eğrisi
@@ -1432,10 +1462,25 @@ export class GameSimulation {
       this.audio.playLevelUp();
 
       const choices = rollUpgradeCards(this.pickedCards, 3, this.level);
-      if (choices.length > 0) {
+      if (choices.length === 0) continue;
+
+      if (this.saveData.settings.autoPickUpgrades !== false) {
+        const picked = this.pickBestAutoCard(choices);
+        this.applyUpgradeCard(picked);
+        const rarityColor = picked.rarity === 'epic' ? '#c084fc' : picked.rarity === 'rare' ? '#38bdf8' : '#fbbf24';
+        this.spawnFloatingText(
+          this.player.x,
+          this.player.y - 36,
+          `★ SV.${this.level} ${picked.icon} ${picked.name}`,
+          rarityColor,
+          1.15
+        );
+        this.callbacks.onAutoUpgradePicked?.(picked, this.level);
+      } else {
         this.currentCardChoices = choices;
         this.setPhase('levelup');
         this.callbacks.onLevelUpChoices(choices, this.rerollsLeft, this.level);
+        break;
       }
     }
   }

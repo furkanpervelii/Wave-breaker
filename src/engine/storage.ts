@@ -48,6 +48,7 @@ export function createDefaultSave(): SaveData {
       damageNumbers: true,
       mouseMove: true,
       virtualJoystick: typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches === true,
+      autoPickUpgrades: true,
     },
   };
 }

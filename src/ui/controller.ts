@@ -106,6 +106,8 @@ export class UIController {
   private guideTitleEl = document.querySelector('#guide-mini-card .guide-mini-title') as HTMLElement;
   private guideFadeTimer: number | null = null;
   private guideIntroActive = false;
+  private showAllLoadouts = false;
+  private showAdvancedModes = false;
 
   constructor(save: SaveData, actions: UIActions) {
     this.save = save;
@@ -218,6 +220,14 @@ export class UIController {
     } else {
       this.setGuideTip('synergy', '◈ Aynı etiketten 2 veya 4 kart biriktirip Sinerji bonuslarını aç!', 'info');
     }
+  }
+
+  public showAutoUpgradeToast(card: UpgradeCardDef, level: number): void {
+    this.setGuideTip(
+      `auto-lvl-${level}-${card.id}`,
+      `★ SV.${level} OTOMATİK EKLENDİ: ${card.icon} ${card.name} (${card.description})`,
+      'gold'
+    );
   }
 
   public showLevelUp(
@@ -395,16 +405,26 @@ export class UIController {
     this.updateMuteButtons();
     this.syncAdBanners();
 
+    const isFirstTime = this.save.bestRun.totalRuns === 0 && this.save.unlockedLoadouts.length <= 1;
+    const compactStart = isFirstTime && !this.showAdvancedModes;
+    this.screenTitle.classList.toggle('first-run-mode', compactStart);
+    document.getElementById('btn-start-ranked')!.classList.toggle('hidden', compactStart);
+    this.inputPlayerName.classList.toggle('hidden', compactStart);
+    document.getElementById('btn-show-ranked')!.classList.toggle('hidden', !compactStart);
+
     const listEl = document.getElementById('loadout-list')!;
     listEl.innerHTML = '';
-    for (const loadout of LOADOUTS) {
+    const onlyVanguard = isFirstTime && !this.showAllLoadouts;
+    const visibleLoadouts = onlyVanguard ? LOADOUTS.filter((l) => l.id === 'vanguard') : LOADOUTS;
+
+    for (const loadout of visibleLoadouts) {
       const unlocked = this.save.unlockedLoadouts.includes(loadout.id);
       const selected = this.save.selectedLoadout === loadout.id;
       const syn = SYNERGY_BONUSES[loadout.starterTag];
 
       const card = document.createElement('button');
       card.type = 'button';
-      card.className = `loadout-card ${selected ? 'selected' : ''} ${unlocked ? '' : 'locked'}`;
+      card.className = `loadout-card ${selected ? 'selected' : ''} ${unlocked ? '' : 'locked'} ${onlyVanguard ? 'loadout-featured' : ''}`.trim();
       card.innerHTML = `
         <div class="loadout-head">
           <span class="loadout-dot" style="background:${loadout.color}"></span>
@@ -432,6 +452,21 @@ export class UIController {
         }
       });
       listEl.appendChild(card);
+    }
+
+    if (isFirstTime) {
+      const toggleBtn = document.createElement('button');
+      toggleBtn.id = 'btn-toggle-loadouts';
+      toggleBtn.type = 'button';
+      toggleBtn.className = 'loadout-expand-btn';
+      toggleBtn.textContent = onlyVanguard
+        ? `Diğer donanımları gör (+${LOADOUTS.length - 1} kilitli)`
+        : "Sadece Öncü'yü Göster";
+      toggleBtn.addEventListener('click', () => {
+        this.showAllLoadouts = !this.showAllLoadouts;
+        this.renderHub();
+      });
+      listEl.appendChild(toggleBtn);
     }
   }
 
@@ -940,8 +975,11 @@ export class UIController {
       const lvl = this.save.armoryLevels[def.id] ?? 0;
       return lvl < def.maxLevel && this.save.shards >= getArmoryUpgradeCost(def, lvl);
     });
+    const isFirstTime = this.save.bestRun.totalRuns === 0 && this.save.unlockedLoadouts.length <= 1;
     if (canBuyAny) {
       this.setGuideTip('title-buy', '◆ Cephanelik\'te yeni yükseltme alabilecek Kristalin var!', 'gold');
+    } else if (isFirstTime) {
+      this.setGuideTip('title-start', '▶ Öncü hazır! Hemen <strong>Tek Oyunculu</strong> düğmesine basıp arenaya gir.', 'info');
     } else {
       this.setGuideTip('title-start', '▶ Donanımını seç ve "Koşuya Başla" ile arenaya gir!', 'info');
     }
@@ -959,6 +997,7 @@ export class UIController {
     (document.getElementById('opt-dmg-nums') as HTMLInputElement).checked = this.save.settings.damageNumbers;
     (document.getElementById('opt-mouse-move') as HTMLInputElement).checked = this.save.settings.mouseMove;
     (document.getElementById('opt-virtual-joystick') as HTMLInputElement).checked = this.save.settings.virtualJoystick;
+    (document.getElementById('opt-auto-pick') as HTMLInputElement).checked = this.save.settings.autoPickUpgrades;
     this.mobileControlsEl.classList.toggle('hidden', !this.save.settings.virtualJoystick);
     this.updateMuteButtons();
   }
@@ -966,6 +1005,10 @@ export class UIController {
   private bindEvents(): void {
     document.getElementById('btn-start-run')!.addEventListener('click', () => this.actions.onStartRun());
     document.getElementById('btn-start-ranked')!.addEventListener('click', () => this.actions.onStartRanked());
+    document.getElementById('btn-show-ranked')!.addEventListener('click', () => {
+      this.showAdvancedModes = true;
+      this.renderHub();
+    });
     this.inputPlayerName.addEventListener('change', () => {
       const val = this.inputPlayerName.value.trim().slice(0, 16) || 'Savaşçı';
       this.save.playerName = val;
@@ -1055,5 +1098,6 @@ export class UIController {
     bindSetting('opt-dmg-nums', 'damageNumbers');
     bindSetting('opt-mouse-move', 'mouseMove');
     bindSetting('opt-virtual-joystick', 'virtualJoystick');
+    bindSetting('opt-auto-pick', 'autoPickUpgrades');
   }
 }

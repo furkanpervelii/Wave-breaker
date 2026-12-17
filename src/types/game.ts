@@ -14,6 +14,7 @@ export interface Settings {
   damageNumbers: boolean;
   mouseMove: boolean;
   virtualJoystick: boolean;
+  autoPickUpgrades: boolean;
 }
 
 export interface ArmoryUpgradeDef {

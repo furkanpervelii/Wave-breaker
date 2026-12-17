@@ -56,6 +56,9 @@ const sim = new GameSimulation(audio, initialSave, {
   onLevelUpChoices: (cards, rerollsLeft, level) => {
     ui.showLevelUp(cards, rerollsLeft, level, sim.synergyCounts);
   },
+  onAutoUpgradePicked: (card, level) => {
+    ui.showAutoUpgradeToast(card, level);
+  },
   onRunEnd: (summary) => {
     const wasRanked = sim.isMultiplayer;
     ranked.leaveRanked();

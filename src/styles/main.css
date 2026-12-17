@@ -1734,3 +1734,41 @@ button {
     font-size: 1.75rem;
   }
 }
+
+/* First-time launch focus: highlight ÖNCÜ & Tek Oyunculu */
+.loadout-card.loadout-featured {
+  padding: 16px 18px;
+  border-color: rgba(56, 189, 248, 0.72);
+  box-shadow: 0 0 20px rgba(56, 189, 248, 0.16);
+}
+
+.loadout-expand-btn {
+  width: 100%;
+  background: rgba(15, 23, 42, 0.45);
+  border: 1px dashed rgba(148, 163, 184, 0.35);
+  border-radius: 10px;
+  color: var(--text-muted);
+  padding: 9px 12px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color 0.15s, color 0.15s, background 0.15s;
+}
+
+.loadout-expand-btn:hover {
+  border-color: rgba(56, 189, 248, 0.5);
+  color: var(--text-main);
+  background: rgba(30, 41, 59, 0.65);
+}
+
+.first-run-mode #btn-start-run {
+  padding: 14px 32px;
+  font-size: 1.04rem;
+  box-shadow: 0 0 24px rgba(56, 189, 248, 0.45);
+}
+
+.first-run-mode .hub-footer-left .secondary-btn,
+.first-run-mode .hub-footer-left .store-btn {
+  opacity: 0.72;
+  transform: scale(0.95);
+}
