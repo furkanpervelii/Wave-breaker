@@ -119,6 +119,7 @@ export class GameSimulation {
   private waveBannerSub = '';
   private waveBannerTitle = '';
   private bossSpawnedForWave = 0;
+  private openingAmbushDone = false;
   private orbitalHitCooldowns = new Map<number, number>();
   private lowHpBeatTimer = 0;
 
@@ -301,7 +302,7 @@ export class GameSimulation {
     this.xp = 0;
     this.xpToNext = 31;
     this.rerollsLeft = 2 + this.saveData.armoryLevels.rerolls;
-    this.ultEnergy = 25;
+    this.ultEnergy = 45;
     this.darkShieldTimer = 0;
     this.comboCount = 0;
     this.comboTimer = 0;
@@ -313,19 +314,22 @@ export class GameSimulation {
     this.synergyCounts[loadout.starterTag] = 1;
 
     this.currentCardChoices = [];
-    this.spawnTimer = 0.35;
+    this.spawnTimer = 0.25;
     this.accumulator = 0;
     this.bossSpawnedForWave = 0;
+    this.openingAmbushDone = false;
     this.lowHpBeatTimer = 0;
 
     this.showWaveBanner(`SÜRÜYE KARŞI HAYATTA KAL · ${this.getDifficultyConfig().label}`, 'DALGA 1');
     this.setPhase('playing');
     this.audio.playWaveWarning(false);
+    this.spawnShockwave(this.player.x, this.player.y, 160, '#38bdf8', 3);
 
-    // Spawn an opening cluster so action starts immediately
-    for (let i = 0; i < 4; i++) {
-      this.spawnEnemy('swarmer');
+    // Anında aksiyon: oyuncunun çevresinde yakın halka halinde ilk sürü (0.5 sn içinde ateş başlar)
+    for (let i = 0; i < 7; i++) {
+      this.spawnEnemy('swarmer', false, 230);
     }
+    this.spawnEnemy('bruiser', false, 300);
   }
 
   public startRankedRun(spawn: Vec2, snapshot: RankedSnapshot, myId: string): void {
@@ -763,17 +767,31 @@ export class GameSimulation {
       }
     }
 
+    // İlk 6. saniyede hızlı aksiyon baskını: oyuncuyu hemen komboya ve ilk ultiye taşır
+    if (!this.openingAmbushDone && this.runTimeSec >= 6) {
+      this.openingAmbushDone = true;
+      for (let i = 0; i < 4; i++) this.spawnEnemy('swarmer', false, 280);
+      this.spawnEnemy('bruiser', false, 330);
+      this.spawnFloatingText(this.player.x, this.player.y - 36, '⚡ SÜRÜ HÜCUMU!', '#fbbf24', 1.2);
+    }
+
     // Spawn cadence scales with wave, level & selected difficulty mode
     const diff = this.getDifficultyConfig();
+    const openingBoost = this.runTimeSec < 15 ? 0.72 : 1;
     this.spawnTimer -= dt;
     const maxEnemies = Math.min(115, Math.floor((19 + this.wave * 5.5 + (this.level - 1) * 1.5) * diff.maxEnemiesMult));
     if (this.spawnTimer <= 0 && this.enemies.length < maxEnemies) {
-      const interval = Math.max(0.15, (0.99 - this.wave * 0.09 - (this.level - 1) * 0.014) * diff.spawnIntervalMult);
+      const interval = Math.max(
+        0.15,
+        (0.99 - this.wave * 0.09 - (this.level - 1) * 0.014) * diff.spawnIntervalMult * openingBoost
+      );
       this.spawnTimer = interval;
 
-      const batchSize =
-        (this.wave >= 4 ? 3 : this.wave >= 3 ? 2 : 1) + (this.level >= 11 ? 1 : 0) + (this.level >= 20 ? 1 : 0);
-      for (let i = 0; i < batchSize; i++) {
+      const baseBatch =
+        (this.wave >= 4 ? 3 : this.wave >= 3 ? 2 : this.runTimeSec < 15 ? 2 : 1) +
+        (this.level >= 11 ? 1 : 0) +
+        (this.level >= 20 ? 1 : 0);
+      for (let i = 0; i < baseBatch; i++) {
         this.spawnEnemy(this.pickEnemyKindForWave());
       }
     }
@@ -796,9 +814,9 @@ export class GameSimulation {
     return 'dasher';
   }
 
-  private spawnEnemy(kind: EnemyKind, isFinal = false): void {
+  private spawnEnemy(kind: EnemyKind, isFinal = false, customMinDist?: number): void {
     // Güvenli doğma noktası: arena sınırına kırpıldıktan sonra bile oyuncudan uzak olmalı
-    const { x, y } = this.pickSpawnPoint(kind === 'warden' ? 460 : 360);
+    const { x, y } = this.pickSpawnPoint(customMinDist ?? (kind === 'warden' ? 460 : 340));
 
     // Seçilen zorluk moduna göre (Kolay / Orta / Zor) ölçekleme
     const diff = this.getDifficultyConfig();
