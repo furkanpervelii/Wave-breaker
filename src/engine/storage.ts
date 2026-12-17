@@ -1,4 +1,5 @@
-import { ArmoryUpgradeId, DifficultyMode, LoadoutId, SaveData, Settings, SkinId } from '../types/game';
+import { createDefaultQuestProgress, createEmptyPeriodStats, syncQuestPeriods } from '../data/quests';
+import { ArmoryUpgradeId, DifficultyMode, LoadoutId, QuestProgressState, SaveData, Settings, SkinId } from '../types/game';
 
 const STORAGE_KEY = 'dalga_kirici_save_v1';
 
@@ -52,6 +53,7 @@ export function createDefaultSave(): SaveData {
       virtualJoystick: true,
       autoPickUpgrades: true,
     },
+    quests: createDefaultQuestProgress(),
   };
 }
 
@@ -97,7 +99,22 @@ export function loadSaveData(): SaveData {
         ? parsed.difficulty
         : 'normal';
 
-    return {
+    const pq = parsed.quests;
+    const defaultQuests = createDefaultQuestProgress();
+    const quests: QuestProgressState = pq
+      ? {
+          dailyDate: typeof pq.dailyDate === 'string' ? pq.dailyDate : defaultQuests.dailyDate,
+          dailyStats: { ...createEmptyPeriodStats(), ...(pq.dailyStats ?? {}) },
+          claimedDaily: Array.isArray(pq.claimedDaily) ? pq.claimedDaily : [],
+          weeklyKey: typeof pq.weeklyKey === 'string' ? pq.weeklyKey : defaultQuests.weeklyKey,
+          weeklyStats: { ...createEmptyPeriodStats(), ...(pq.weeklyStats ?? {}) },
+          claimedWeekly: Array.isArray(pq.claimedWeekly) ? pq.claimedWeekly : [],
+          lifetime: { ...defaultQuests.lifetime, ...(pq.lifetime ?? {}) },
+          claimedAchievements: Array.isArray(pq.claimedAchievements) ? pq.claimedAchievements : [],
+        }
+      : defaultQuests;
+
+    const loaded: SaveData = {
       version: 2,
       playerName:
         typeof parsed.playerName === 'string' && parsed.playerName.trim().length > 0
@@ -126,7 +143,10 @@ export function loadSaveData(): SaveData {
         totalRuns: parsed.bestRun?.totalRuns ?? 0,
       },
       settings,
+      quests,
     };
+    syncQuestPeriods(loaded);
+    return loaded;
   } catch {
     return defaults;
   }

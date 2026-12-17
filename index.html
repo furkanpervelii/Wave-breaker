@@ -222,6 +222,9 @@
             <div class="hub-footer-left">
               <button id="btn-armory-open" class="secondary-btn">⚔ CEPHANELİK</button>
               <button id="btn-store-open" class="store-btn">✨ SKİNLER &amp; MAĞAZA</button>
+              <button id="btn-quests-open" class="quests-btn">
+                🏅 GÖREVLER <span id="quests-badge" class="notif-badge hidden">0</span>
+              </button>
             </div>
             <div class="hub-footer-right">
               <div id="difficulty-picker" class="difficulty-picker" role="group" aria-label="Zorluk Modu">
@@ -289,6 +292,33 @@
               <button id="btn-restore-purchases" class="ghost-btn">Satın Alımları Geri Yükle</button>
             </div>
             <button id="btn-armory-done" class="primary-btn">Tamam</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Görevler, Haftalık Mücadeleler & Başarımlar Penceresi -->
+      <div id="screen-quests" class="overlay-screen hidden">
+        <div class="modal-card modal-wide">
+          <div class="modal-header">
+            <div>
+              <div class="brand-kicker">GÜNLÜK · HAFTALIK · AÇILABİLİR ÖDÜLLER</div>
+              <h2>GÖREVLER &amp; BAŞARIMLAR</h2>
+            </div>
+            <button id="btn-quests-close" class="ghost-btn">✕ Geri</button>
+          </div>
+
+          <div class="armory-tabs">
+            <button id="tab-q-daily" class="tab-btn active">📅 Günlük Görevler</button>
+            <button id="tab-q-weekly" class="tab-btn">🔥 Haftalık Mücadeleler</button>
+            <button id="tab-q-ach" class="tab-btn">🏅 Başarımlar &amp; Açılabilirler</button>
+          </div>
+
+          <div id="quests-period-info" class="armory-summary-bar"></div>
+          <div id="quests-list" class="quests-list"></div>
+
+          <div class="modal-footer">
+            <span class="muted-text" style="font-size:0.78rem;">Başarımlar özel kostümlerin kilidini kalıcı olarak açar!</span>
+            <button id="btn-quests-done" class="primary-btn">Tamam</button>
           </div>
         </div>
       </div>

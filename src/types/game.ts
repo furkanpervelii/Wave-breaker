@@ -2,6 +2,7 @@ export type Rarity = 'common' | 'rare' | 'epic';
 export type SynergyTag = 'kinetic' | 'shock' | 'heavy';
 export type GamePhase = 'title' | 'playing' | 'levelup' | 'paused' | 'gameover';
 export type EnemyKind = 'swarmer' | 'bruiser' | 'spitter' | 'dasher' | 'warden';
+export type BossArchetype = 'iron_warden' | 'storm_oracle' | 'hive_queen' | 'omega_titan';
 export type DifficultyMode = 'easy' | 'normal' | 'hard';
 
 export interface Vec2 {
@@ -108,7 +109,7 @@ export type SkinPattern =
 
 export interface SkinDef {
   id: SkinId;
-  category: 'free' | 'basic' | 'country' | 'paid';
+  category: 'free' | 'basic' | 'country' | 'paid' | 'unlockable';
   name: string;
   subtitle: string;
   bodyColor: string;
@@ -121,6 +122,7 @@ export interface SkinDef {
   swatchCss?: string;
   isRainbow?: boolean;
   isFree?: boolean;
+  unlockRequirement?: string;
   blueStoneCost?: number;
   shardCost?: number;
   priceTry?: string;
@@ -151,6 +153,33 @@ export interface BestRunStats {
   totalRuns: number;
 }
 
+export interface PeriodStats {
+  kills: number;
+  runs: number;
+  bestWave: number;
+  bossesKilled: number;
+  hardBestWave: number;
+}
+
+export interface LifetimeStats {
+  totalKills: number;
+  totalBossesKilled: number;
+  maxLevel: number;
+  hardBestWave: number;
+  megaBossesKilled: number;
+}
+
+export interface QuestProgressState {
+  dailyDate: string;
+  dailyStats: PeriodStats;
+  claimedDaily: string[];
+  weeklyKey: string;
+  weeklyStats: PeriodStats;
+  claimedWeekly: string[];
+  lifetime: LifetimeStats;
+  claimedAchievements: string[];
+}
+
 export interface SaveData {
   version: number;
   playerName: string;
@@ -166,6 +195,7 @@ export interface SaveData {
   armoryLevels: Record<ArmoryUpgradeId, number>;
   bestRun: BestRunStats;
   settings: Settings;
+  quests: QuestProgressState;
 }
 
 export interface PlayerStats {
@@ -261,6 +291,9 @@ export interface EnemyEntity {
   isBoss: boolean;
   isFinal?: boolean;
   isElite?: boolean;
+  bossKind?: BossArchetype;
+  bossPhase?: number;
+  bossStep?: number;
   name?: string;
 }
 
@@ -401,6 +434,9 @@ export interface RunSummary {
   timeSec: number;
   kills: number;
   level: number;
+  bossesKilled: number;
+  megaBossesKilled: number;
+  difficulty: DifficultyMode;
   shardsEarned: number;
   blueStonesEarned: number;
   pickedCards: { card: UpgradeCardDef; count: number }[];

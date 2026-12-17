@@ -90,6 +90,8 @@ export class GameSimulation {
   public waveDuration = 24;
   public runTimeSec = 0;
   public kills = 0;
+  public bossesKilledInRun = 0;
+  public megaBossesKilledInRun = 0;
   public pvpBonusScore = 0;
   public shardsInRun = 0;
   public blueStonesInRun = 0;
@@ -283,6 +285,8 @@ export class GameSimulation {
     this.waveDuration = 24;
     this.runTimeSec = 0;
     this.kills = 0;
+    this.bossesKilledInRun = 0;
+    this.megaBossesKilledInRun = 0;
     this.pvpBonusScore = 0;
     this.shardsInRun = 0;
     this.blueStonesInRun = 0;
@@ -704,6 +708,7 @@ export class GameSimulation {
     let knockbackResist = 0;
     let isBoss = false;
     let isElite = false;
+    let bossKind: EnemyEntity['bossKind'];
     let name: string | undefined;
 
     if (kind === 'bruiser') {
@@ -740,11 +745,11 @@ export class GameSimulation {
       damage = 25 * dmgScale;
       xpValue = 95;
       shardChance = 1;
-      color = '#ef4444';
       knockbackResist = 0.88;
       isBoss = true;
-      name = this.wave >= 6 ? `ZİRVE MUHAFIZ MK.${Math.floor(this.wave / 3)}` : 'DEMİR MUHAFIZ';
+
       if (isFinal) {
+        bossKind = 'omega_titan';
         radius = 52;
         hp = 2750 * hpScale;
         speed = 90 + speedBonus * 0.38;
@@ -759,6 +764,25 @@ export class GameSimulation {
               : this.wave >= 50
                 ? `EFSANE MUHAFIZ (D.${this.wave})`
                 : `NİHAİ MUHAFIZ (D.${this.wave})`;
+      } else {
+        const cycle = Math.floor(this.wave / 3) % 3;
+        if (cycle === 2) {
+          bossKind = 'storm_oracle';
+          color = '#a855f7';
+          speed = 86 + this.wave * 2 + speedBonus * 0.38;
+          hp = 960 * hpScale;
+          name = `VOLTAJ KÂHİNİ (D.${this.wave})`;
+        } else if (cycle === 0) {
+          bossKind = 'hive_queen';
+          color = '#10b981';
+          speed = 82 + this.wave * 2 + speedBonus * 0.35;
+          hp = 1100 * hpScale;
+          name = `SÜRÜ ANASI (D.${this.wave})`;
+        } else {
+          bossKind = 'iron_warden';
+          color = '#ef4444';
+          name = `DEMİR MUHAFIZ (D.${this.wave})`;
+        }
       }
     }
 
@@ -805,6 +829,9 @@ export class GameSimulation {
       isBoss,
       isFinal,
       isElite,
+      bossKind,
+      bossPhase: 1,
+      bossStep: 0,
       name,
     });
   }
@@ -1248,7 +1275,9 @@ export class GameSimulation {
             hitIds: new Set<number>(),
           });
         }
-      } else if (e.kind === 'dasher' || e.kind === 'warden') {
+      } else if (e.kind === 'warden') {
+        this.updateBossAi(e, dt, dx, dy, dist, dirX, dirY, speedMult);
+      } else if (e.kind === 'dasher') {
         e.aiTimer -= dt;
         if (e.aiState === 'chase') {
           e.vx += (dirX * e.speed * speedMult - e.vx) * Math.min(1, dt * 6);
@@ -1257,7 +1286,7 @@ export class GameSimulation {
           if (e.aiTimer <= 0 && dist < 440) {
             e.aiState = 'telegraph';
             e.telegraphAngle = Math.atan2(dy, dx);
-            e.telegraphDuration = e.isBoss ? 0.65 : 0.5;
+            e.telegraphDuration = 0.5;
             e.aiTimer = e.telegraphDuration;
             e.vx *= 0.2;
             e.vy *= 0.2;
@@ -1267,53 +1296,21 @@ export class GameSimulation {
           e.vy *= 0.85;
           if (e.aiTimer <= 0) {
             e.aiState = 'charge';
-            e.aiTimer = e.isBoss ? 0.42 : 0.34;
-            const chargeSpeed = e.isBoss ? 470 : 490;
-            e.vx = Math.cos(e.telegraphAngle) * chargeSpeed;
-            e.vy = Math.sin(e.telegraphAngle) * chargeSpeed;
-
-            if (e.isBoss) {
-              // Boss fires a telegraphed radial burst at charge start
-              const bolts = e.isFinal ? 18 : 10;
-              for (let b = 0; b < bolts; b++) {
-                const a = e.telegraphAngle + (b * Math.PI * 2) / bolts;
-                this.projectiles.push({
-                  id: this.nextEntityId++,
-                  fromPlayer: false,
-                  x: e.x,
-                  y: e.y,
-                  vx: Math.cos(a) * 245,
-                  vy: Math.sin(a) * 245,
-                  radius: 7,
-                  damage: e.damage * 0.75,
-                  pierceLeft: 0,
-                  life: 2.8,
-                  color: '#fb7185',
-                  isCrit: false,
-                  chainCount: 0,
-                  blastRadius: 0,
-                  homingStrength: 0,
-                  hitIds: new Set<number>(),
-                });
-              }
-              this.spawnShockwave(e.x, e.y, 120, '#ef4444', 3);
-              if (e.isFinal) {
-                // Nihai Muhafız her hamlede yardımcı sürü çağırır
-                for (let m = 0; m < 3; m++) this.spawnEnemy('swarmer');
-              }
-            }
+            e.aiTimer = 0.34;
+            e.vx = Math.cos(e.telegraphAngle) * 490;
+            e.vy = Math.sin(e.telegraphAngle) * 490;
           }
         } else if (e.aiState === 'charge') {
           if (e.aiTimer <= 0) {
             e.aiState = 'recover';
-            e.aiTimer = e.isBoss ? 0.6 : 0.45;
+            e.aiTimer = 0.45;
           }
         } else {
           e.vx *= 0.88;
           e.vy *= 0.88;
           if (e.aiTimer <= 0) {
             e.aiState = 'chase';
-            e.aiTimer = e.isBoss ? 2.4 : 2.1;
+            e.aiTimer = 2.1;
           }
         }
       } else {
@@ -1349,6 +1346,173 @@ export class GameSimulation {
       if (pDist < p.radius + e.radius - 2) {
         this.damagePlayer(e.damage);
       }
+    }
+  }
+
+  private spawnEnemyProjectile(
+    x: number,
+    y: number,
+    angle: number,
+    speed: number,
+    damage: number,
+    color: string,
+    radius = 7
+  ): void {
+    this.projectiles.push({
+      id: this.nextEntityId++,
+      fromPlayer: false,
+      x,
+      y,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed,
+      radius,
+      damage,
+      pierceLeft: 0,
+      life: 3.1,
+      color,
+      isCrit: false,
+      chainCount: 0,
+      blastRadius: 0,
+      homingStrength: 0,
+      hitIds: new Set<number>(),
+    });
+  }
+
+  private updateBossAi(
+    e: EnemyEntity,
+    dt: number,
+    dx: number,
+    dy: number,
+    dist: number,
+    dirX: number,
+    dirY: number,
+    speedMult: number
+  ): void {
+    const kind = e.bossKind ?? 'iron_warden';
+
+    // Omega Titan %50 can altında Öfke Fazı'na geçer
+    if (kind === 'omega_titan' && (e.bossPhase ?? 1) === 1 && e.hp <= e.maxHp * 0.5) {
+      e.bossPhase = 2;
+      this.spawnShockwave(e.x, e.y, 200, '#fbbf24', 5);
+      this.spawnFloatingText(e.x, e.y - e.radius - 16, '⚠ ÖFKE FAZI!', '#fbbf24', 1.45);
+      this.audio.playWaveWarning(true);
+    }
+
+    const enraged = (e.bossPhase ?? 1) >= 2;
+    e.aiTimer -= dt;
+
+    if (e.aiState === 'chase') {
+      const moveFactor = kind === 'storm_oracle' && dist < 240 ? -0.45 : kind === 'hive_queen' && dist < 220 ? 0.35 : 1;
+      e.vx += (dirX * e.speed * speedMult * moveFactor - e.vx) * Math.min(1, dt * 6);
+      e.vy += (dirY * e.speed * speedMult * moveFactor - e.vy) * Math.min(1, dt * 6);
+
+      if (e.aiTimer <= 0 && dist < 560) {
+        e.aiState = 'telegraph';
+        e.telegraphAngle = Math.atan2(dy, dx);
+        e.telegraphDuration = enraged ? 0.52 : 0.65;
+        e.aiTimer = e.telegraphDuration;
+        e.vx *= 0.2;
+        e.vy *= 0.2;
+      }
+      return;
+    }
+
+    if (e.aiState === 'telegraph') {
+      e.vx *= 0.85;
+      e.vy *= 0.85;
+      if (e.aiTimer > 0) return;
+
+      const step = e.bossStep ?? 0;
+      e.bossStep = step + 1;
+
+      if (kind === 'iron_warden') {
+        e.aiState = 'charge';
+        e.aiTimer = 0.44;
+        e.vx = Math.cos(e.telegraphAngle) * 520;
+        e.vy = Math.sin(e.telegraphAngle) * 520;
+        this.spawnShockwave(e.x, e.y, 110, '#ef4444', 3);
+      } else if (kind === 'storm_oracle') {
+        e.aiState = 'recover';
+        e.aiTimer = 0.72;
+        const bolts = 12;
+        const baseSpin = step * 0.42;
+        for (let b = 0; b < bolts; b++) {
+          const a = baseSpin + (b * Math.PI * 2) / bolts;
+          this.spawnEnemyProjectile(e.x, e.y, a, 240, e.damage * 0.72, '#c084fc', 7);
+          this.spawnEnemyProjectile(e.x, e.y, a + Math.PI / bolts, 185, e.damage * 0.65, '#38bdf8', 6);
+        }
+        this.spawnShockwave(e.x, e.y, 150, '#a855f7', 3.5);
+        this.audio.playShock();
+      } else if (kind === 'hive_queen') {
+        e.aiState = 'recover';
+        e.aiTimer = 0.8;
+        for (let m = 0; m < 3; m++) this.spawnEnemy('swarmer');
+        for (let f = -2; f <= 2; f++) {
+          const a = e.telegraphAngle + f * 0.22;
+          this.spawnEnemyProjectile(e.x, e.y, a, 275, e.damage * 0.72, '#34d399', 7.5);
+        }
+        this.spawnShockwave(e.x, e.y, 145, '#10b981', 3.5);
+      } else {
+        const pattern = step % 3;
+        if (pattern === 0) {
+          e.aiState = 'charge';
+          e.aiTimer = enraged ? 0.46 : 0.4;
+          const spd = enraged ? 540 : 470;
+          e.vx = Math.cos(e.telegraphAngle) * spd;
+          e.vy = Math.sin(e.telegraphAngle) * spd;
+          const bolts = enraged ? 16 : 12;
+          for (let b = 0; b < bolts; b++) {
+            const a = e.telegraphAngle + (b * Math.PI * 2) / bolts;
+            this.spawnEnemyProjectile(e.x, e.y, a, 250, e.damage * 0.75, '#fb7185', 7);
+          }
+          this.spawnShockwave(e.x, e.y, 160, '#ef4444', 4);
+        } else if (pattern === 1) {
+          e.aiState = 'recover';
+          e.aiTimer = enraged ? 0.55 : 0.72;
+          const bolts = enraged ? 18 : 14;
+          for (let b = 0; b < bolts; b++) {
+            const a = step * 0.35 + (b * Math.PI * 2) / bolts;
+            this.spawnEnemyProjectile(e.x, e.y, a, 265, e.damage * 0.72, '#facc15', 7.5);
+            this.spawnEnemyProjectile(e.x, e.y, a + 0.16, 200, e.damage * 0.65, '#fb7185', 6.5);
+          }
+          this.spawnShockwave(e.x, e.y, 180, '#fbbf24', 4);
+          this.audio.playShock();
+        } else {
+          e.aiState = 'recover';
+          e.aiTimer = enraged ? 0.6 : 0.78;
+          const minions = enraged ? 4 : 3;
+          for (let m = 0; m < minions; m++) this.spawnEnemy('swarmer');
+          for (let f = -3; f <= 3; f++) {
+            const a = e.telegraphAngle + f * 0.17;
+            this.spawnEnemyProjectile(e.x, e.y, a, 290, e.damage * 0.75, '#f97316', 7.5);
+          }
+          this.spawnShockwave(e.x, e.y, 165, '#f97316', 4);
+        }
+      }
+      return;
+    }
+
+    if (e.aiState === 'charge') {
+      if (e.aiTimer <= 0) {
+        if (kind === 'iron_warden') {
+          for (let b = 0; b < 8; b++) {
+            const a = (b * Math.PI * 2) / 8;
+            this.spawnEnemyProjectile(e.x, e.y, a, 235, e.damage * 0.7, '#fb923c', 7);
+          }
+          this.spawnShockwave(e.x, e.y, 140, '#f97316', 4);
+          this.audio.playExplosion();
+        }
+        e.aiState = 'recover';
+        e.aiTimer = enraged ? 0.45 : 0.6;
+      }
+      return;
+    }
+
+    e.vx *= 0.88;
+    e.vy *= 0.88;
+    if (e.aiTimer <= 0) {
+      e.aiState = 'chase';
+      e.aiTimer = enraged ? 1.55 : kind === 'storm_oracle' ? 2.0 : 2.25;
     }
   }
 
@@ -1396,6 +1560,8 @@ export class GameSimulation {
     }
 
     this.kills += 1;
+    if (e.isBoss) this.bossesKilledInRun += 1;
+    if (e.isFinal) this.megaBossesKilledInRun += 1;
     this.spawnParticles(e.x, e.y, e.isBoss ? 32 : 10, e.color, e.isBoss ? 290 : 170);
 
     if (e.isFinal) {
@@ -1581,6 +1747,9 @@ export class GameSimulation {
       timeSec: this.runTimeSec,
       kills: this.kills,
       level: this.level,
+      bossesKilled: this.bossesKilledInRun,
+      megaBossesKilled: this.megaBossesKilledInRun,
+      difficulty: this.saveData.difficulty ?? 'normal',
       shardsEarned: totalShards,
       blueStonesEarned: Math.max(2, this.blueStonesInRun + this.wave),
       pickedCards: cardList,

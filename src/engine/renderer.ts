@@ -296,8 +296,44 @@ export class CanvasRenderer {
       ctx.lineTo(-r * 0.4, 0);
       ctx.lineTo(-r * 0.9, r * 0.85);
       ctx.closePath();
+    } else if (e.bossKind === 'storm_oracle') {
+      // Voltaj Kâhini: 6 köşeli dönen elektrik kristali
+      ctx.rotate(performance.now() * 0.0022);
+      for (let i = 0; i < 12; i++) {
+        const a = (i * Math.PI) / 6;
+        const rad = i % 2 === 0 ? r * 1.15 : r * 0.65;
+        const px = Math.cos(a) * rad;
+        const py = Math.sin(a) * rad;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+    } else if (e.bossKind === 'hive_queen') {
+      // Sürü Anası: 10 loplu organik zümrüt kovan çekirdeği
+      ctx.rotate(performance.now() * 0.0012);
+      for (let i = 0; i < 20; i++) {
+        const a = (i * Math.PI) / 10;
+        const rad = i % 2 === 0 ? r * 1.06 : r * 0.84;
+        const px = Math.cos(a) * rad;
+        const py = Math.sin(a) * rad;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+    } else if (e.bossKind === 'omega_titan') {
+      // Nihai Muhafız (Omega Titan): 12 köşeli taçlı dev yıldız
+      ctx.rotate(performance.now() * ((e.bossPhase ?? 1) >= 2 ? 0.0032 : 0.0014));
+      for (let i = 0; i < 24; i++) {
+        const a = (i * Math.PI) / 12;
+        const rad = i % 2 === 0 ? r * 1.12 : r * 0.74;
+        const px = Math.cos(a) * rad;
+        const py = Math.sin(a) * rad;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
     } else {
-      // Warden Boss: spiked 8-point star
+      // Demir Muhafız: 8 köşeli ağır zırh yıldızı
       for (let i = 0; i < 16; i++) {
         const a = (i * Math.PI) / 8;
         const rad = i % 2 === 0 ? r * 1.08 : r * 0.78;

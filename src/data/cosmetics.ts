@@ -395,7 +395,72 @@ for (const theme of PAID_THEMES) {
   }
 }
 
-export const SKINS: SkinDef[] = [...FREE_AND_BASIC_SKINS, ...COUNTRY_SKINS, ...PAID_SKINS];
+// ==================== 4. BAŞARIMLA AÇILAN ÖZEL KOSTÜMLER (4 ADET) ====================
+const UNLOCKABLE_SKINS: SkinDef[] = [
+  {
+    id: 'unlock_gold_hunter',
+    category: 'unlockable',
+    name: '🏆 Altın Avcı',
+    subtitle: 'Başarım Ödülü · İlk Boss Zaferi',
+    bodyColor: '#f59e0b',
+    accentColor: '#fef08a',
+    trailColor: '#fbbf24',
+    projectileColor: '#fde047',
+    pattern: 'star',
+    swatchCss: makeSwatch('#f59e0b', '#fef08a', 'star'),
+    unlockRequirement: 'Başarım: Muhafız Avcısı (1 Boss yen)',
+    bonusHp: 60,
+    bonusDamagePct: 20,
+  },
+  {
+    id: 'unlock_iron_skull',
+    category: 'unlockable',
+    name: '💀 Demir Kafatası',
+    subtitle: 'Başarım Ödülü · Zor Mod Hayatta Kalan',
+    bodyColor: '#475569',
+    accentColor: '#f87171',
+    trailColor: '#ef4444',
+    projectileColor: '#fca5a5',
+    pattern: 'hex',
+    swatchCss: makeSwatch('#475569', '#f87171', 'hex'),
+    unlockRequirement: 'Başarım: Zorlu Hayatta Kalan (Zor mod Dalga 5)',
+    bonusHp: 90,
+    bonusDamagePct: 28,
+  },
+  {
+    id: 'unlock_phoenix_champ',
+    category: 'unlockable',
+    name: '🔥 Anka Şampiyonu',
+    subtitle: 'Başarım Ödülü · Dalga 10 Fatihi',
+    bodyColor: '#ea580c',
+    accentColor: '#fde047',
+    trailColor: '#fb923c',
+    projectileColor: '#facc15',
+    pattern: 'plasma',
+    swatchCss: 'background: linear-gradient(135deg, #dc2626 0%, #f97316 50%, #fde047 100%);',
+    unlockRequirement: 'Başarım: Dalga 10 Fatihi (Mega Boss yen)',
+    bonusHp: 120,
+    bonusDamagePct: 35,
+  },
+  {
+    id: 'unlock_arena_legend',
+    category: 'unlockable',
+    name: '👑 Arena Efsanesi',
+    subtitle: 'Başarım Ödülü · 10 Boss Katili',
+    bodyColor: '#a855f7',
+    accentColor: '#38bdf8',
+    trailColor: '#c084fc',
+    projectileColor: '#38bdf8',
+    pattern: 'plasma',
+    isRainbow: true,
+    swatchCss: 'background: conic-gradient(#fbbf24, #f43f5e, #a855f7, #38bdf8, #4ade80, #fbbf24);',
+    unlockRequirement: 'Başarım: Arena Efsanesi (Toplam 10 Boss yen)',
+    bonusHp: 180,
+    bonusDamagePct: 50,
+  },
+];
+
+export const SKINS: SkinDef[] = [...FREE_AND_BASIC_SKINS, ...UNLOCKABLE_SKINS, ...COUNTRY_SKINS, ...PAID_SKINS];
 
 const SKIN_MAP = new Map<string, SkinDef>(SKINS.map((s) => [s.id, s]));
 

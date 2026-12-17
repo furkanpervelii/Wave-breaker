@@ -1,6 +1,15 @@
 import { SYNERGY_BONUSES } from '../data/cards';
 import { ALL_SKINS_VIP_PRODUCT, getSkinById, REMOVE_ADS_PRODUCT, SKINS } from '../data/cosmetics';
 import { ARMORY_UPGRADES, getArmoryUpgradeCost, LOADOUTS } from '../data/loadouts';
+import {
+  ACHIEVEMENTS,
+  applyRunToQuests,
+  countClaimableRewards,
+  DAILY_QUESTS,
+  QuestDef,
+  syncQuestPeriods,
+  WEEKLY_CHALLENGES,
+} from '../data/quests';
 import { persistSaveData, resetSaveData } from '../engine/storage';
 import {
   ArmoryUpgradeId,
@@ -28,7 +37,7 @@ export interface UIActions {
   onSaveChanged: (save: SaveData) => void;
 }
 
-type SkinFilter = 'all' | 'free' | 'basic' | 'country' | 'paid';
+type SkinFilter = 'all' | 'free' | 'basic' | 'country' | 'paid' | 'unlockable';
 
 function formatTime(sec: number): string {
   const total = Math.max(0, Math.floor(sec));
@@ -56,6 +65,7 @@ export class UIController {
   private armoryReturnPhase: 'title' | 'gameover' = 'title';
   private settingsReturnPhase: 'title' | 'paused' = 'title';
   private activeArmoryTab: 'upgrades' | 'loadouts' | 'store' = 'upgrades';
+  private activeQuestTab: 'daily' | 'weekly' | 'achievements' = 'daily';
   private activeSkinFilter: SkinFilter = 'all';
   private lastSynergyKey = '';
   private lastGuideTipKey = '';
@@ -67,6 +77,7 @@ export class UIController {
   private hudEl = document.getElementById('hud')!;
   private screenTitle = document.getElementById('screen-title')!;
   private screenArmory = document.getElementById('screen-armory')!;
+  private screenQuests = document.getElementById('screen-quests')!;
   private screenSettings = document.getElementById('screen-settings')!;
   private screenLevelUp = document.getElementById('screen-levelup')!;
   private screenPause = document.getElementById('screen-pause')!;
@@ -133,6 +144,7 @@ export class UIController {
     if (phase === 'title') {
       this.rankedBoardEl.classList.add('hidden');
       this.screenArmory.classList.add('hidden');
+      this.screenQuests.classList.add('hidden');
       this.screenSettings.classList.add('hidden');
       this.renderHub();
       this.updateTitleGuideTip();
@@ -340,6 +352,7 @@ export class UIController {
     this.save.bestRun.bestWave = Math.max(this.save.bestRun.bestWave, summary.wave);
     this.save.bestRun.bestTimeSec = Math.max(this.save.bestRun.bestTimeSec, Math.floor(summary.timeSec));
     this.save.bestRun.bestKills = Math.max(this.save.bestRun.bestKills, summary.kills);
+    applyRunToQuests(this.save, summary);
     persistSaveData(this.save);
     this.actions.onSaveChanged(this.save);
 
@@ -396,6 +409,7 @@ export class UIController {
     document.getElementById('total-runs')!.textContent = String(this.save.bestRun.totalRuns);
     this.updateMuteButtons();
     this.syncAdBanners();
+    this.syncQuestsBadge();
 
     const isFirstTime = this.save.bestRun.totalRuns === 0 && this.save.unlockedLoadouts.length <= 1;
     const compactStart = isFirstTime && !this.showAdvancedModes;
@@ -460,6 +474,115 @@ export class UIController {
       });
       listEl.appendChild(toggleBtn);
     }
+  }
+
+  private syncQuestsBadge(): void {
+    const badge = document.getElementById('quests-badge')!;
+    const ready = countClaimableRewards(this.save);
+    badge.textContent = String(ready);
+    badge.classList.toggle('hidden', ready <= 0);
+  }
+
+  private openQuests(): void {
+    if (syncQuestPeriods(this.save)) {
+      persistSaveData(this.save);
+    }
+    this.screenTitle.classList.add('hidden');
+    this.screenQuests.classList.remove('hidden');
+    this.renderQuests();
+  }
+
+  private closeQuests(): void {
+    this.screenQuests.classList.add('hidden');
+    this.screenTitle.classList.remove('hidden');
+    this.renderHub();
+  }
+
+  private renderQuests(): void {
+    const tabD = document.getElementById('tab-q-daily')!;
+    const tabW = document.getElementById('tab-q-weekly')!;
+    const tabA = document.getElementById('tab-q-ach')!;
+    tabD.classList.toggle('active', this.activeQuestTab === 'daily');
+    tabW.classList.toggle('active', this.activeQuestTab === 'weekly');
+    tabA.classList.toggle('active', this.activeQuestTab === 'achievements');
+
+    const infoEl = document.getElementById('quests-period-info')!;
+    const listEl = document.getElementById('quests-list')!;
+
+    let defs: QuestDef[];
+    let claimedList: string[];
+    if (this.activeQuestTab === 'daily') {
+      defs = DAILY_QUESTS;
+      claimedList = this.save.quests.claimedDaily;
+      infoEl.innerHTML = `<span>📅 Tarih: <strong>${this.save.quests.dailyDate}</strong></span><span>Bugün Leş: <strong>${formatNum(this.save.quests.dailyStats.kills)}</strong></span><span>Bugün Boss: <strong>${this.save.quests.dailyStats.bossesKilled}</strong></span>`;
+    } else if (this.activeQuestTab === 'weekly') {
+      defs = WEEKLY_CHALLENGES;
+      claimedList = this.save.quests.claimedWeekly;
+      infoEl.innerHTML = `<span>🔥 Hafta: <strong>${this.save.quests.weeklyKey}</strong></span><span>Haftalık Leş: <strong>${formatNum(this.save.quests.weeklyStats.kills)}</strong></span><span>Haftalık Boss: <strong>${this.save.quests.weeklyStats.bossesKilled}</strong></span>`;
+    } else {
+      defs = ACHIEVEMENTS;
+      claimedList = this.save.quests.claimedAchievements;
+      infoEl.innerHTML = `<span>🏅 Açılan: <strong>${claimedList.length}/${defs.length}</strong></span><span>Toplam Leş: <strong>${formatNum(this.save.quests.lifetime.totalKills)}</strong></span><span>Toplam Boss: <strong>${this.save.quests.lifetime.totalBossesKilled}</strong></span>`;
+    }
+
+    listEl.innerHTML = '';
+    for (const q of defs) {
+      const progress = Math.min(q.target, q.getProgress(this.save));
+      const pct = Math.min(100, Math.round((progress / Math.max(1, q.target)) * 100));
+      const claimed = claimedList.includes(q.id);
+      const ready = !claimed && progress >= q.target;
+
+      const rewardParts = [`+${formatNum(q.rewardShards)} ◆`, `+${formatNum(q.rewardBlueStones)} 💠`];
+      if (q.rewardSkinLabel) rewardParts.push(`🎁 ${q.rewardSkinLabel}`);
+
+      const card = document.createElement('div');
+      card.className = `quest-card ${ready ? 'quest-ready' : claimed ? 'quest-claimed' : ''}`;
+      card.innerHTML = `
+        <div class="quest-main">
+          <div class="quest-head">
+            <span class="quest-title">${q.title}</span>
+            <span class="mono quest-progress-text">${formatNum(progress)} / ${formatNum(q.target)}</span>
+          </div>
+          <div class="quest-desc">${q.description}</div>
+          <div class="quest-bar-track"><div class="quest-bar-fill" style="width:${pct}%"></div></div>
+          <div class="quest-rewards">${rewardParts.map((r) => `<span class="quest-reward-pill">${r}</span>`).join('')}</div>
+        </div>
+        <div class="quest-action">
+          ${
+            claimed
+              ? '<span class="quest-done-tag">ALINDI ✔</span>'
+              : `<button type="button" class="quest-claim-btn" ${ready ? '' : 'disabled'}>${ready ? 'ÖDÜLÜ AL' : `%${pct}`}</button>`
+          }
+        </div>
+      `;
+      if (ready) {
+        card.querySelector('.quest-claim-btn')!.addEventListener('click', () => this.claimQuest(this.activeQuestTab, q));
+      }
+      listEl.appendChild(card);
+    }
+    this.syncQuestsBadge();
+  }
+
+  private claimQuest(kind: 'daily' | 'weekly' | 'achievements', q: QuestDef): void {
+    const list =
+      kind === 'daily'
+        ? this.save.quests.claimedDaily
+        : kind === 'weekly'
+          ? this.save.quests.claimedWeekly
+          : this.save.quests.claimedAchievements;
+    if (list.includes(q.id)) return;
+    if (q.getProgress(this.save) < q.target) return;
+
+    list.push(q.id);
+    this.save.shards += q.rewardShards;
+    this.save.blueStones += q.rewardBlueStones;
+    if (q.rewardSkinId && !this.save.ownedSkins.includes(q.rewardSkinId)) {
+      this.save.ownedSkins.push(q.rewardSkinId);
+    }
+    persistSaveData(this.save);
+    this.actions.onSaveChanged(this.save);
+    this.renderQuests();
+    this.renderHub();
   }
 
   public openArmory(returnPhase: 'title' | 'gameover', tab: 'upgrades' | 'loadouts' | 'store' = 'upgrades'): void {
@@ -665,12 +788,14 @@ export class UIController {
       all: SKINS.length,
       free: SKINS.filter((s) => s.isFree).length,
       basic: SKINS.filter((s) => !s.isFree && typeof s.blueStoneCost === 'number' && s.blueStoneCost > 0).length,
+      unlockable: SKINS.filter((s) => s.category === 'unlockable').length,
       country: SKINS.filter((s) => s.category === 'country').length,
       paid: SKINS.filter((s) => Boolean(s.priceTry)).length,
     };
     const filters: Array<{ id: SkinFilter; label: string }> = [
       { id: 'all', label: `Tümü (${counts.all})` },
       { id: 'free', label: `🎁 Ücretsiz (${counts.free})` },
+      { id: 'unlockable', label: `🏅 Başarım (${counts.unlockable})` },
       { id: 'basic', label: `💠 Mavi Taş (${counts.basic})` },
       { id: 'country', label: `🌍 Ülkeler (${counts.country})` },
       { id: 'paid', label: `💎 Ücretli (${counts.paid})` },
@@ -690,6 +815,7 @@ export class UIController {
 
     const filteredSkins = SKINS.filter((s) => {
       if (this.activeSkinFilter === 'free') return Boolean(s.isFree);
+      if (this.activeSkinFilter === 'unlockable') return s.category === 'unlockable';
       if (this.activeSkinFilter === 'basic') return !s.isFree && typeof s.blueStoneCost === 'number' && s.blueStoneCost > 0;
       if (this.activeSkinFilter === 'country') return s.category === 'country';
       if (this.activeSkinFilter === 'paid') return Boolean(s.priceTry);
@@ -715,6 +841,8 @@ export class UIController {
       let actionsHtml = '';
       if (owned) {
         actionsHtml = `<button type="button" class="${equipped ? 'buy-btn' : 'secondary-btn'} skin-equip-btn" ${equipped ? 'disabled' : ''}>${equipped ? 'KUŞANILDI ✔' : 'KUŞAN'}</button>`;
+      } else if (skin.category === 'unlockable') {
+        actionsHtml = `<span class="skin-locked-badge" title="${skin.unlockRequirement ?? 'Başarımla açılır'}">🔒 Başarımla Açılır</span>`;
       } else if (skin.isFree) {
         actionsHtml = `<button type="button" class="free-claim-btn skin-claim-free">📺 REKLAM İZLE KAZAN</button>`;
       } else {
@@ -1093,6 +1221,21 @@ export class UIController {
 
     document.getElementById('btn-armory-open')!.addEventListener('click', () => this.openArmory('title', 'upgrades'));
     document.getElementById('btn-store-open')!.addEventListener('click', () => this.openArmory('title', 'store'));
+    document.getElementById('btn-quests-open')!.addEventListener('click', () => this.openQuests());
+    document.getElementById('btn-quests-close')!.addEventListener('click', () => this.closeQuests());
+    document.getElementById('btn-quests-done')!.addEventListener('click', () => this.closeQuests());
+    document.getElementById('tab-q-daily')!.addEventListener('click', () => {
+      this.activeQuestTab = 'daily';
+      this.renderQuests();
+    });
+    document.getElementById('tab-q-weekly')!.addEventListener('click', () => {
+      this.activeQuestTab = 'weekly';
+      this.renderQuests();
+    });
+    document.getElementById('tab-q-ach')!.addEventListener('click', () => {
+      this.activeQuestTab = 'achievements';
+      this.renderQuests();
+    });
     document.getElementById('btn-summary-armory')!.addEventListener('click', () => this.openArmory('gameover', 'upgrades'));
     document.getElementById('btn-armory-close')!.addEventListener('click', () => this.closeArmory());
     document.getElementById('btn-armory-done')!.addEventListener('click', () => this.closeArmory());
