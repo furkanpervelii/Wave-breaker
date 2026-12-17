@@ -150,31 +150,42 @@ export class CanvasRenderer {
   }
 
   private drawPickups(ctx: CanvasRenderingContext2D, sim: GameSimulation): void {
-    const pulse = Math.sin(performance.now() * 0.008) * 1.1;
+    const t = performance.now() * 0.008;
+    const pulse = Math.sin(t) * 0.9;
     for (const item of sim.pickups) {
       ctx.save();
       ctx.translate(item.x, item.y);
+
+      // Yumuşak zemin gölgesi: toplanabilirleri zeminden ve mermilerden ayırır
+      ctx.fillStyle = 'rgba(4, 8, 16, 0.58)';
+      ctx.beginPath();
+      ctx.arc(0, 0, item.radius + 3.5, 0, Math.PI * 2);
+      ctx.fill();
+
       if (item.kind === 'xp') {
         ctx.rotate(Math.PI / 4);
-        const s = item.radius + pulse * 0.35;
+        const s = Math.max(4.5, item.radius * 0.88 + pulse * 0.25);
         ctx.fillStyle = '#38bdf8';
+        ctx.strokeStyle = 'rgba(186, 230, 253, 0.85)';
+        ctx.lineWidth = 1.1;
         ctx.fillRect(-s, -s, s * 2, s * 2);
-        ctx.fillStyle = '#e0f2fe';
-        ctx.fillRect(-s * 0.45, -s * 0.45, s * 0.9, s * 0.9);
+        ctx.strokeRect(-s, -s, s * 2, s * 2);
       } else if (item.kind === 'shard') {
         ctx.rotate(Math.PI / 4);
-        const s = item.radius + pulse * 0.45;
-        ctx.fillStyle = '#fbbf24';
-        ctx.fillRect(-s, -s, s * 2, s * 2);
-        ctx.strokeStyle = '#fef3c7';
-        ctx.lineWidth = 1.5;
-        ctx.strokeRect(-s, -s, s * 2, s * 2);
-      } else if (item.kind === 'blue_stone') {
-        // Parlak safir Mavi Taş altıgeni
-        const s = item.radius + 1 + pulse * 0.5;
-        ctx.fillStyle = '#0ea5e9';
-        ctx.strokeStyle = '#e0f2fe';
+        const s = item.radius + pulse * 0.35;
+        ctx.fillStyle = '#f59e0b';
+        ctx.strokeStyle = '#fef08a';
         ctx.lineWidth = 1.6;
+        ctx.fillRect(-s, -s, s * 2, s * 2);
+        ctx.strokeRect(-s, -s, s * 2, s * 2);
+        // Parıltı yıldızı (toplanabilir ganimet işareti)
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(-s * 0.3, -s * 0.3, s * 0.6, s * 0.6);
+      } else if (item.kind === 'blue_stone') {
+        const s = item.radius + 1 + pulse * 0.4;
+        ctx.fillStyle = '#0284c7';
+        ctx.strokeStyle = '#bae6fd';
+        ctx.lineWidth = 1.8;
         ctx.beginPath();
         for (let k = 0; k < 6; k++) {
           const a = (k * Math.PI) / 3;
@@ -187,11 +198,23 @@ export class CanvasRenderer {
         ctx.fill();
         ctx.stroke();
       } else {
-        // Heal cross
-        const s = item.radius;
-        ctx.fillStyle = '#4ade80';
-        ctx.fillRect(-s, -s * 0.36, s * 2, s * 0.72);
-        ctx.fillRect(-s * 0.36, -s, s * 0.72, s * 2);
+        // Parlak yeşil sağlık küresi + beyaz artı (+)
+        const r = item.radius + 2 + pulse * 0.35;
+        ctx.fillStyle = 'rgba(34, 197, 94, 0.24)';
+        ctx.beginPath();
+        ctx.arc(0, 0, r + 4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#16a34a';
+        ctx.strokeStyle = '#bbf7d0';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.arc(0, 0, r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#ffffff';
+        const c = r * 0.6;
+        ctx.fillRect(-c, -c * 0.3, c * 2, c * 0.6);
+        ctx.fillRect(-c * 0.3, -c, c * 0.6, c * 2);
       }
       ctx.restore();
     }
@@ -215,22 +238,35 @@ export class CanvasRenderer {
       if (e.aiState !== 'telegraph') continue;
       const len = e.isBoss ? 340 : 250;
       const progress = 1 - e.aiTimer / Math.max(0.01, e.telegraphDuration);
+      const halfW = e.radius * 0.58;
 
       ctx.save();
       ctx.translate(e.x, e.y);
       ctx.rotate(e.telegraphAngle);
 
-      // Telegraph danger lane
-      ctx.fillStyle = `rgba(239, 68, 68, ${0.14 + progress * 0.2})`;
-      ctx.fillRect(0, -e.radius * 0.55, len, e.radius * 1.1);
+      // Net kırmızı tehlike koridoru + parlak yan şeritler
+      ctx.fillStyle = `rgba(239, 68, 68, ${0.14 + progress * 0.24})`;
+      ctx.fillRect(0, -halfW, len, halfW * 2);
 
-      ctx.strokeStyle = `rgba(248, 113, 113, ${0.55 + progress * 0.4})`;
-      ctx.lineWidth = 2;
-      ctx.setLineDash([8, 6]);
+      ctx.strokeStyle = `rgba(255, 70, 95, ${0.65 + progress * 0.35})`;
+      ctx.lineWidth = 2.2;
+      ctx.strokeRect(0, -halfW, len, halfW * 2);
+
+      // Merkez hedef çizgisi + uç yön oku
+      ctx.setLineDash([10, 6]);
       ctx.beginPath();
       ctx.moveTo(0, 0);
       ctx.lineTo(len, 0);
       ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.fillStyle = `rgba(254, 202, 202, ${0.7 + progress * 0.3})`;
+      ctx.beginPath();
+      ctx.moveTo(len + 10, 0);
+      ctx.lineTo(len - 6, -9);
+      ctx.lineTo(len - 6, 9);
+      ctx.closePath();
+      ctx.fill();
 
       ctx.restore();
     }
@@ -799,26 +835,55 @@ export class CanvasRenderer {
   }
 
   private drawProjectiles(ctx: CanvasRenderingContext2D, sim: GameSimulation): void {
+    // 1. Katman: Oyuncu mermileri — şık, uzatılmış lazer kapsülleri (ekranı boğmaz)
     for (const proj of sim.projectiles) {
+      if (!proj.fromPlayer) continue;
       ctx.save();
-      // Büyümüş oyuncu mermilerine yumuşak bir enerji halesi
-      if (proj.fromPlayer && proj.radius > 7) {
-        ctx.globalAlpha = 0.22;
-        ctx.fillStyle = proj.color;
-        ctx.beginPath();
-        ctx.arc(proj.x, proj.y, proj.radius * 1.7, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.globalAlpha = 1;
-      }
+      const angle = Math.atan2(proj.vy, proj.vx);
+      ctx.translate(proj.x, proj.y);
+      ctx.rotate(angle);
+      ctx.globalAlpha = 0.86;
+
+      const rx = Math.max(proj.radius * 1.55, 8);
+      const ry = Math.max(proj.radius * 0.72, 3.5);
       ctx.fillStyle = proj.color;
       ctx.beginPath();
-      ctx.arc(proj.x, proj.y, proj.radius, 0, Math.PI * 2);
+      ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      // Bright inner core for high contrast
       ctx.fillStyle = '#ffffff';
       ctx.beginPath();
-      ctx.arc(proj.x, proj.y, proj.radius * 0.45, 0, Math.PI * 2);
+      ctx.ellipse(rx * 0.15, 0, rx * 0.48, ry * 0.45, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // 2. Katman (EN ÜSTTE): Düşman mermileri — parlak kırmızı tehlike halkası + beyaz çekirdek
+    const dangerPulse = 1 + Math.sin(performance.now() * 0.018) * 0.14;
+    for (const proj of sim.projectiles) {
+      if (proj.fromPlayer) continue;
+      ctx.save();
+      ctx.translate(proj.x, proj.y);
+
+      // Dış tehlike halesi
+      ctx.fillStyle = 'rgba(255, 30, 86, 0.34)';
+      ctx.beginPath();
+      ctx.arc(0, 0, (proj.radius + 5) * dangerPulse, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Koyu kontrast çerçeve + canlı tehlike rengi
+      ctx.fillStyle = '#ff1e56';
+      ctx.strokeStyle = '#14030a';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.arc(0, 0, proj.radius + 1, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Parlak beyaz çekirdek
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(0, 0, proj.radius * 0.48, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
     }
@@ -828,7 +893,7 @@ export class CanvasRenderer {
     for (const sw of sim.shockwaves) {
       const alpha = Math.max(0, sw.life / sw.maxLife);
       ctx.save();
-      ctx.globalAlpha = alpha * 0.85;
+      ctx.globalAlpha = alpha * 0.42;
       ctx.strokeStyle = sw.color;
       ctx.lineWidth = sw.lineWidth;
       ctx.beginPath();
