@@ -723,15 +723,15 @@ export class UIController {
     if (this.activeQuestTab === 'daily') {
       defs = DAILY_QUESTS;
       claimedList = this.save.quests.claimedDaily;
-      infoEl.innerHTML = `<span>📅 Tarih: <strong>${this.save.quests.dailyDate}</strong></span><span>Bugün Leş: <strong>${formatNum(this.save.quests.dailyStats.kills)}</strong></span><span>Bugün Boss: <strong>${this.save.quests.dailyStats.bossesKilled}</strong></span>`;
+      infoEl.innerHTML = `<span>📅 Tarih: <strong>${this.save.quests.dailyDate}</strong></span><span>Bugün Yok Edilen: <strong>${formatNum(this.save.quests.dailyStats.kills)}</strong></span><span>Bugün Boss: <strong>${this.save.quests.dailyStats.bossesKilled}</strong></span>`;
     } else if (this.activeQuestTab === 'weekly') {
       defs = WEEKLY_CHALLENGES;
       claimedList = this.save.quests.claimedWeekly;
-      infoEl.innerHTML = `<span>🔥 Hafta: <strong>${this.save.quests.weeklyKey}</strong></span><span>Haftalık Leş: <strong>${formatNum(this.save.quests.weeklyStats.kills)}</strong></span><span>Haftalık Boss: <strong>${this.save.quests.weeklyStats.bossesKilled}</strong></span>`;
+      infoEl.innerHTML = `<span>🔥 Hafta: <strong>${this.save.quests.weeklyKey}</strong></span><span>Haftalık Yok Edilen: <strong>${formatNum(this.save.quests.weeklyStats.kills)}</strong></span><span>Haftalık Boss: <strong>${this.save.quests.weeklyStats.bossesKilled}</strong></span>`;
     } else {
       defs = ACHIEVEMENTS;
       claimedList = this.save.quests.claimedAchievements;
-      infoEl.innerHTML = `<span>🏅 Açılan: <strong>${claimedList.length}/${defs.length}</strong></span><span>Toplam Leş: <strong>${formatNum(this.save.quests.lifetime.totalKills)}</strong></span><span>Toplam Boss: <strong>${this.save.quests.lifetime.totalBossesKilled}</strong></span>`;
+      infoEl.innerHTML = `<span>🏅 Açılan: <strong>${claimedList.length}/${defs.length}</strong></span><span>Toplam Yok Edilen: <strong>${formatNum(this.save.quests.lifetime.totalKills)}</strong></span><span>Toplam Boss: <strong>${this.save.quests.lifetime.totalBossesKilled}</strong></span>`;
     }
 
     listEl.innerHTML = '';

@@ -82,7 +82,7 @@ export const I18N: Record<Language, TranslationPack> = {
     normal: '🟡 Orta',
     hard: '🔴 Zor',
     hudWave: 'DALGA',
-    hudKills: 'LEŞ',
+    hudKills: 'YOK EDİLEN',
     hudLevel: 'SEVİYE',
     hudHp: 'CAN',
     hudDash: 'ATILMA',
