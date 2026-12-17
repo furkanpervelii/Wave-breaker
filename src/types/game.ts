@@ -22,7 +22,9 @@ export type Language =
   | 'sv'
   | 'zh'
   | 'hi'
-  | 'id';
+  | 'id'
+  | 'ja'
+  | 'ko';
 
 export interface Vec2 {
   x: number;
