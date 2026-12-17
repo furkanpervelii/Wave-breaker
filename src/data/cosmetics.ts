@@ -33,7 +33,7 @@ function makeSwatch(body: string, accent: string, pattern?: SkinPattern, rainbow
   }
 }
 
-// ==================== 1. ÜLKE BAYRAKLARI (30 ÜLKE) ====================
+// ==================== 1. ÜLKE BAYRAKLARI (30 ÜLKE — TAMAMI ÜCRETLİ) ====================
 const COUNTRY_SKINS: SkinDef[] = [
   {
     id: 'flag_tr',
@@ -46,10 +46,10 @@ const COUNTRY_SKINS: SkinDef[] = [
     projectileColor: '#ff4d57',
     flagPattern: 'tr',
     swatchCss: 'background: radial-gradient(circle at 42% 50%, #ffffff 0 24%, #e30a17 25%);',
-    isFree: true,
-    blueStoneCost: 0,
-    bonusHp: 40,
-    bonusDamagePct: 15,
+    priceTry: '₺24,99',
+    productId: 'skin_flag_tr',
+    bonusHp: 70,
+    bonusDamagePct: 24,
   },
   {
     id: 'flag_az',
@@ -62,9 +62,10 @@ const COUNTRY_SKINS: SkinDef[] = [
     projectileColor: '#00b5e2',
     flagPattern: 'az',
     swatchCss: 'background: linear-gradient(180deg, #00b5e2 0 33%, #ef3340 33% 66%, #509e2f 66% 100%);',
-    blueStoneCost: 25,
-    bonusHp: 40,
-    bonusDamagePct: 15,
+    priceTry: '₺24,99',
+    productId: 'skin_flag_az',
+    bonusHp: 70,
+    bonusDamagePct: 24,
   },
   {
     id: 'flag_de',
@@ -77,9 +78,10 @@ const COUNTRY_SKINS: SkinDef[] = [
     projectileColor: '#ffce00',
     flagPattern: 'de',
     swatchCss: 'background: linear-gradient(180deg, #111827 0 33%, #dd0000 33% 66%, #ffce00 66% 100%);',
-    blueStoneCost: 30,
-    bonusHp: 45,
-    bonusDamagePct: 16,
+    priceTry: '₺24,99',
+    productId: 'skin_flag_de',
+    bonusHp: 70,
+    bonusDamagePct: 24,
   },
   {
     id: 'flag_jp',
@@ -92,9 +94,10 @@ const COUNTRY_SKINS: SkinDef[] = [
     projectileColor: '#fb7185',
     flagPattern: 'jp',
     swatchCss: 'background: radial-gradient(circle, #bc002d 0 38%, #ffffff 39%);',
-    blueStoneCost: 35,
-    bonusHp: 50,
-    bonusDamagePct: 18,
+    priceTry: '₺29,99',
+    productId: 'skin_flag_jp',
+    bonusHp: 75,
+    bonusDamagePct: 25,
   },
   {
     id: 'flag_br',
@@ -202,6 +205,7 @@ for (const c of EXTRA_COUNTRIES) {
     c.colors.length === 2
       ? `background: linear-gradient(${dir}, ${c.colors[0]} 0 50%, ${c.colors[1]} 50% 100%);`
       : `background: linear-gradient(${dir}, ${c.colors[0]} 0 33%, ${c.colors[1]} 33% 66%, ${c.colors[2]} 66% 100%);`;
+  const priceTry = c.priceTry ?? '₺19,99';
   COUNTRY_SKINS.push({
     id: c.id,
     category: 'country',
@@ -214,11 +218,10 @@ for (const c of EXTRA_COUNTRIES) {
     flagPattern: c.pattern,
     flagColors: c.colors,
     swatchCss: swatch,
-    blueStoneCost: c.blueCost,
-    priceTry: c.priceTry,
-    productId: c.priceTry ? `skin_${c.id}` : undefined,
-    bonusHp: c.priceTry ? 65 : 40,
-    bonusDamagePct: c.priceTry ? 22 : 15,
+    priceTry,
+    productId: `skin_${c.id}`,
+    bonusHp: 65,
+    bonusDamagePct: 22,
   });
 }
 
@@ -264,17 +267,17 @@ const FREE_PALETTES: Array<[string, string, string]> = [
 ];
 
 const FREE_PATTERNS: Array<{ pat: SkinPattern; label: string; cost: number }> = [
-  { pat: 'solid', label: 'Çekirdek', cost: 0 }, // 20 beleş temel renk
-  { pat: 'ring', label: 'Halka', cost: 0 }, // 20 beleş halka
-  { pat: 'split', label: 'İkili', cost: 0 }, // 20 beleş ikili bölünmüş (toplam 60+ tamamen beleş!)
-  { pat: 'stripes', label: 'Şeritli', cost: 15 }, // 20 Mavi Taş şeritli
-  { pat: 'star', label: 'Yıldız', cost: 20 }, // 20 Mavi Taş yıldızlı (toplam 100 skin!)
+  { pat: 'solid', label: 'Çekirdek', cost: 10 }, // İlk 9 renk ücretsiz (Klasik ile toplam 10 ücretsiz), kalanlar Mavi Taş
+  { pat: 'ring', label: 'Halka', cost: 12 }, // Mavi Taş halka
+  { pat: 'split', label: 'İkili', cost: 14 }, // Mavi Taş ikili bölünmüş
+  { pat: 'stripes', label: 'Şeritli', cost: 18 }, // Mavi Taş şeritli
+  { pat: 'star', label: 'Yıldız', cost: 22 }, // Mavi Taş yıldızlı
 ];
 
 for (const fp of FREE_PATTERNS) {
   for (let i = 0; i < FREE_PALETTES.length; i++) {
     const [colorName, body, accent] = FREE_PALETTES[i];
-    const isFree = fp.cost === 0;
+    const isFree = fp.pat === 'solid' && i < 9;
     FREE_AND_BASIC_SKINS.push({
       id: `free_${fp.pat}_${i}`,
       category: isFree ? 'free' : 'basic',
@@ -287,7 +290,7 @@ for (const fp of FREE_PATTERNS) {
       pattern: fp.pat,
       swatchCss: makeSwatch(body, accent, fp.pat),
       isFree,
-      blueStoneCost: fp.cost,
+      blueStoneCost: isFree ? 0 : fp.cost,
       bonusHp: isFree ? 15 : 30,
       bonusDamagePct: isFree ? 6 : 12,
     });
