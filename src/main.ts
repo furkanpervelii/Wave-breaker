@@ -1,4 +1,5 @@
 import './styles/main.css';
+import { inject } from '@vercel/analytics';
 import { INFINITE_OVERDRIVE_CARDS, UPGRADE_CARDS } from './data/cards';
 import { AudioEngine } from './engine/audio';
 import { RankedClient } from './engine/multiplayer';
@@ -6,6 +7,8 @@ import { CanvasRenderer } from './engine/renderer';
 import { GameSimulation, InputState } from './engine/simulation';
 import { loadSaveData } from './engine/storage';
 import { UIController } from './ui/controller';
+
+inject();
 
 const canvas = document.getElementById('game-canvas') as HTMLCanvasElement;
 const renderer = new CanvasRenderer(canvas);
