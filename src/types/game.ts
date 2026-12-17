@@ -5,7 +5,7 @@ export type EnemyKind = 'swarmer' | 'bruiser' | 'spitter' | 'dasher' | 'warden';
 export type BossArchetype = 'iron_warden' | 'storm_oracle' | 'hive_queen' | 'omega_titan';
 export type DifficultyMode = 'easy' | 'normal' | 'hard';
 export type BiomeId = 'obsidian' | 'volcano' | 'glacier' | 'cyber';
-export type UltimateId = 'inferno' | 'frost_breaker' | 'thunderstorm' | 'dark_guardian';
+export type UltimateId = 'frost_breaker' | 'thunderstorm' | 'dark_guardian';
 export type WeaponEvolutionId = 'none' | 'hyper_railcannon' | 'storm_lance' | 'supernova_cannon';
 export type Language =
   | 'tr'

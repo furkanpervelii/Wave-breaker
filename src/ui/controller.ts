@@ -589,7 +589,7 @@ export class UIController {
     ultWrap.innerHTML = '';
     for (const u of ULTIMATES) {
       const unlocked = this.save.unlockedUltimates.includes(u.id);
-      const active = unlocked && (this.save.selectedUltimate ?? 'inferno') === u.id;
+      const active = unlocked && (this.save.selectedUltimate ?? 'frost_breaker') === u.id;
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = `ult-card ${active ? 'active' : ''} ${unlocked ? '' : 'locked'}`.trim();

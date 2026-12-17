@@ -572,7 +572,7 @@ export class GameSimulation {
   }
 
   public getSelectedUltimate() {
-    return getUltimateById(this.saveData.selectedUltimate ?? 'inferno');
+    return getUltimateById(this.saveData.selectedUltimate ?? 'frost_breaker');
   }
 
   public triggerWaveBreakerUltimate(): boolean {
@@ -615,23 +615,7 @@ export class GameSimulation {
       }
     };
 
-    if (ult.id === 'inferno') {
-      const radius = 390 * radiusBoost;
-      this.spawnShockwave(p.x, p.y, radius, '#ef4444', 6);
-      this.spawnShockwave(p.x, p.y, radius * 0.65, '#fde047', 4);
-      this.spawnParticles(p.x, p.y, 52, '#f97316', 360);
-      this.spawnFloatingText(p.x, p.y - 46, isEcho ? '🔥 ÇİFT INFERNO!' : '🔥 INFERNO!', '#fb923c', 1.5);
-      this.audio.playExplosion();
-      for (const e of this.enemies.slice()) {
-        if (e.hp <= 0) continue;
-        if (Math.hypot(e.x - p.x, e.y - p.y) <= radius + e.radius) {
-          e.burnTimer = 4.5;
-          e.burnDps = baseDmg * 1.15;
-          applyCardMods(e);
-          this.damageEnemy(e, baseDmg * 2.2, true, p.x, p.y, 520);
-        }
-      }
-    } else if (ult.id === 'frost_breaker') {
+    if (ult.id === 'frost_breaker') {
       const radius = 470 * radiusBoost;
       this.spawnShockwave(p.x, p.y, radius, '#38bdf8', 6);
       this.spawnShockwave(p.x, p.y, radius * 0.65, '#e0f2fe', 4);
@@ -2341,7 +2325,7 @@ export class GameSimulation {
       maxHp: Math.ceil(p.stats.maxHp),
       dashReadyRatio: p.stats.dashCooldown > 0 ? 1 - p.dashCooldownTimer / p.stats.dashCooldown : 1,
       ultEnergy: Math.floor(this.ultEnergy),
-      ultId: this.saveData.selectedUltimate ?? 'inferno',
+      ultId: this.saveData.selectedUltimate ?? 'frost_breaker',
       comboCount: this.comboCount,
       weaponEvolution: this.weaponEvolution,
       rerollsLeft: this.rerollsLeft,

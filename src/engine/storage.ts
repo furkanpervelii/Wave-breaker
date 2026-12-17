@@ -11,8 +11,8 @@ export function createDefaultSave(): SaveData {
     language: 'tr',
     difficulty: 'normal',
     selectedBiome: 'obsidian',
-    selectedUltimate: 'inferno',
-    unlockedUltimates: ['inferno'],
+    selectedUltimate: 'frost_breaker',
+    unlockedUltimates: ['frost_breaker'],
     rankPoints: 0,
     shards: 0,
     blueStones: 0,
@@ -113,17 +113,21 @@ export function loadSaveData(): SaveData {
       parsed.selectedBiome === 'volcano' || parsed.selectedBiome === 'glacier' || parsed.selectedBiome === 'cyber'
         ? parsed.selectedBiome
         : 'obsidian';
+    const validUlts = new Set<UltimateId>(['frost_breaker', 'thunderstorm', 'dark_guardian']);
     const unlockedUltimates: UltimateId[] =
       Array.isArray(parsed.unlockedUltimates) && parsed.unlockedUltimates.length > 0
-        ? Array.from(new Set(['inferno' as UltimateId, ...parsed.unlockedUltimates]))
-        : ['inferno'];
+        ? Array.from(
+            new Set([
+              'frost_breaker' as UltimateId,
+              ...parsed.unlockedUltimates.filter((u): u is UltimateId => validUlts.has(u as UltimateId)),
+            ])
+          )
+        : ['frost_breaker'];
     const rawUlt: UltimateId =
-      parsed.selectedUltimate === 'frost_breaker' ||
-      parsed.selectedUltimate === 'thunderstorm' ||
-      parsed.selectedUltimate === 'dark_guardian'
+      parsed.selectedUltimate === 'thunderstorm' || parsed.selectedUltimate === 'dark_guardian'
         ? parsed.selectedUltimate
-        : 'inferno';
-    const selectedUltimate: UltimateId = unlockedUltimates.includes(rawUlt) ? rawUlt : 'inferno';
+        : 'frost_breaker';
+    const selectedUltimate: UltimateId = unlockedUltimates.includes(rawUlt) ? rawUlt : 'frost_breaker';
 
     const pq = parsed.quests;
     const defaultQuests = createDefaultQuestProgress();

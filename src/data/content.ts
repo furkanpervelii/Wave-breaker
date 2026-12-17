@@ -70,20 +70,11 @@ export interface UltimateDef {
 
 export const ULTIMATES: UltimateDef[] = [
   {
-    id: 'inferno',
-    name: 'Inferno',
-    icon: '🔥',
-    color: '#ef4444',
-    shardCost: 0,
-    descTr: 'Çevredeki düşmanları ateşe verir.',
-    descEn: 'Ignites nearby enemies in flames.',
-  },
-  {
     id: 'frost_breaker',
     name: 'Frost Breaker',
     icon: '❄️',
     color: '#38bdf8',
-    shardCost: 450,
+    shardCost: 0,
     descTr: 'Düşmanları geçici olarak dondurur.',
     descEn: 'Temporarily freezes nearby enemies.',
   },
