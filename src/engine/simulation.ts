@@ -136,10 +136,18 @@ export class GameSimulation {
     const skin = getSkinById(save.equippedSkin);
     const apex = (lv.apex_protocol ?? 0) > 0;
     const cosmic = (lv.cosmic_ascension ?? 0) > 0;
-    const maxHp = loadout.stats.maxHp + lv.vitality * 25 + (apex ? 250 : 0) + (cosmic ? 500 : 0) + (skin.bonusHp ?? 0);
+    const eternal = (lv.eternal_singularity ?? 0) > 0;
+    const maxHp =
+      loadout.stats.maxHp +
+      lv.vitality * 25 +
+      (apex ? 250 : 0) +
+      (cosmic ? 500 : 0) +
+      (eternal ? 1500 : 0) +
+      (skin.bonusHp ?? 0);
     const skinDmgMult = 1 + (skin.bonusDamagePct ?? 0) / 100;
-    const damageMult = (1 + lv.firepower * 0.15) * (apex ? 2.2 : 1) * (cosmic ? 3.5 : 1) * skinDmgMult;
-    const fireRateMult = (1 + (lv.rapid_core ?? 0) * 0.12) * (cosmic ? 1.4 : 1);
+    const damageMult =
+      (1 + lv.firepower * 0.15) * (apex ? 2.2 : 1) * (cosmic ? 3.5 : 1) * (eternal ? 5 : 1) * skinDmgMult;
+    const fireRateMult = (1 + (lv.rapid_core ?? 0) * 0.12) * (cosmic ? 1.4 : 1) * (eternal ? 1.6 : 1);
     const speedMult = 1 + lv.agility * 0.07;
     const dashCdMult = Math.max(0.35, (1 - lv.agility * 0.05) * (apex ? 0.5 : 1));
     const goldenMult = 1 + (lv.golden_surge ?? 0);
@@ -148,12 +156,13 @@ export class GameSimulation {
     const stats: PlayerStats = {
       maxHp,
       hp: maxHp,
-      hpRegen: 0.25 + (lv.regen_matrix ?? 0) * 1.5,
+      hpRegen: 0.25 + (lv.regen_matrix ?? 0) * 1.5 + (eternal ? 5 : 0),
       moveSpeed: loadout.stats.moveSpeed * speedMult,
       damage: loadout.stats.damage * damageMult,
       fireRate: loadout.stats.fireRate * fireRateMult,
       projectileSpeed: 640,
-      projectileCount: loadout.stats.projectileCount + (lv.extra_volley ?? 0) + (apex ? 2 : 0) + (cosmic ? 3 : 0),
+      projectileCount:
+        loadout.stats.projectileCount + (lv.extra_volley ?? 0) + (apex ? 2 : 0) + (cosmic ? 3 : 0) + (eternal ? 5 : 0),
       pierce: loadout.stats.pierce + (lv.pierce_core ?? 0),
       critChance: Math.min(0.92, 0.08 + (lv.crit_mastery ?? 0) * 0.06),
       critMult: 1.75 + (lv.crit_mastery ?? 0) * 0.2,
@@ -161,16 +170,16 @@ export class GameSimulation {
       dashDuration: 0.17,
       dashSpeed: 760,
       pickupRadius: 115 * (1 + lv.magnet * 0.3),
-      orbitals: loadout.stats.orbitals + (lv.orbital_guard ?? 0) + (apex ? 2 : 0) + (cosmic ? 3 : 0),
+      orbitals: loadout.stats.orbitals + (lv.orbital_guard ?? 0) + (apex ? 2 : 0) + (cosmic ? 3 : 0) + (eternal ? 4 : 0),
       orbitalDamage: 18 * damageMult,
-      chainCount: loadout.stats.chainCount + (lv.chain_overlord ?? 0) * 2,
+      chainCount: loadout.stats.chainCount + (lv.chain_overlord ?? 0) * 2 + (eternal ? 4 : 0),
       chainRange: 175,
       blastRadius: loadout.stats.blastRadius + novaLvl * 40,
       homingStrength: (lv.homing_ai ?? 0) * 4.5,
       dashShockwave: lv.dash_nova ?? 0,
       novaInterval: novaLvl > 0 ? Math.max(2.2, 5.2 - novaLvl * 1.0) : 0,
-      shardBonusMult: (1 + lv.greed * 0.25) * goldenMult * (apex ? 2 : 1) * (cosmic ? 3 : 1),
-      xpBonusMult: (1 + (lv.xp_booster ?? 0) * 0.2) * (cosmic ? 1.5 : 1),
+      shardBonusMult: (1 + lv.greed * 0.25) * goldenMult * (apex ? 2 : 1) * (cosmic ? 3 : 1) * (eternal ? 5 : 1),
+      xpBonusMult: (1 + (lv.xp_booster ?? 0) * 0.2) * (cosmic ? 1.5 : 1) * (eternal ? 2 : 1),
     };
 
     return {

@@ -35,6 +35,7 @@ export function createDefaultSave(): SaveData {
       golden_surge: 0,
       apex_protocol: 0,
       cosmic_ascension: 0,
+      eternal_singularity: 0,
     },
     bestRun: {
       bestWave: 0,

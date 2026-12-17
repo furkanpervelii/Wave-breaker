@@ -489,11 +489,26 @@ export class UIController {
     const maxRanks = ARMORY_UPGRADES.reduce((acc, d) => acc + d.maxLevel, 0);
     const apex = (lv.apex_protocol ?? 0) > 0;
     const cosmic = (lv.cosmic_ascension ?? 0) > 0;
+    const eternal = (lv.eternal_singularity ?? 0) > 0;
     const activeSkin = getSkinById(this.save.equippedSkin);
-    const bonusHp = (lv.vitality ?? 0) * 25 + (apex ? 250 : 0) + (cosmic ? 500 : 0) + (activeSkin.bonusHp ?? 0);
+    const bonusHp =
+      (lv.vitality ?? 0) * 25 +
+      (apex ? 250 : 0) +
+      (cosmic ? 500 : 0) +
+      (eternal ? 1500 : 0) +
+      (activeSkin.bonusHp ?? 0);
     const skinDmgMult = 1 + (activeSkin.bonusDamagePct ?? 0) / 100;
-    const dmgPct = Math.round(((1 + (lv.firepower ?? 0) * 0.15) * (apex ? 2.2 : 1) * (cosmic ? 3.5 : 1) * skinDmgMult - 1) * 100);
-    const shardMult = ((1 + (lv.greed ?? 0) * 0.25) * (1 + (lv.golden_surge ?? 0)) * (apex ? 2 : 1) * (cosmic ? 3 : 1)).toFixed(2);
+    const dmgPct = Math.round(
+      ((1 + (lv.firepower ?? 0) * 0.15) * (apex ? 2.2 : 1) * (cosmic ? 3.5 : 1) * (eternal ? 5 : 1) * skinDmgMult - 1) *
+        100
+    );
+    const shardMult = (
+      (1 + (lv.greed ?? 0) * 0.25) *
+      (1 + (lv.golden_surge ?? 0)) *
+      (apex ? 2 : 1) *
+      (cosmic ? 3 : 1) *
+      (eternal ? 5 : 1)
+    ).toFixed(2);
     summaryBar.innerHTML = `
       <span>Geliştirme: <strong>${totalRanks}/${maxRanks}</strong></span>
       <span>Can: <strong>+${bonusHp}</strong></span>

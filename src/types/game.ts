@@ -49,7 +49,8 @@ export type ArmoryUpgradeId =
   | 'nova_emperor'
   | 'golden_surge'
   | 'apex_protocol'
-  | 'cosmic_ascension';
+  | 'cosmic_ascension'
+  | 'eternal_singularity';
 
 export interface LoadoutDef {
   id: LoadoutId;
@@ -139,7 +140,8 @@ export type LoadoutId =
   | 'colossus'
   | 'valkyrie'
   | 'nova_warden'
-  | 'wave_emperor';
+  | 'wave_emperor'
+  | 'eternal_sovereign';
 
 export interface BestRunStats {
   bestWave: number;

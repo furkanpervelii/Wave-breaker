@@ -265,6 +265,28 @@ export const LOADOUTS: LoadoutDef[] = [
       blastRadius: 90,
     },
   },
+  {
+    id: 'eternal_sovereign',
+    name: 'EVREN HÜKÜMDARI',
+    subtitle: '1 Milyonluk Nihai Singülarite Donanımı',
+    color: '#f43f5e',
+    accent: '#fef08a',
+    cost: 1000000,
+    starterTag: 'shock',
+    description: '900 Can, 8\'li salvo, 140 hasar, 6 bıçak, 8 yıldırım, 140px patlama ve 0.55 sn atılma!',
+    stats: {
+      maxHp: 900,
+      moveSpeed: 335,
+      damage: 140,
+      fireRate: 6.2,
+      projectileCount: 8,
+      pierce: 8,
+      dashCooldown: 0.55,
+      orbitals: 6,
+      chainCount: 8,
+      blastRadius: 140,
+    },
+  },
 ];
 
 export const ARMORY_UPGRADES: ArmoryUpgradeDef[] = [
@@ -470,7 +492,18 @@ export const ARMORY_UPGRADES: ArmoryUpgradeDef[] = [
     costStep: 0,
     costs: [500000],
     tier: 'legendary',
-    effectLabel: (lvl) => (lvl > 0 ? 'AKTİF — KOZMİK GÜÇ' : 'KİLİTLİ'),
+    effectLabel: (lvl) => (lvl > 0 ? 'AKTİF — KOZMİK GÜÇ' : '+500 Can · +%250 Hasar · 3x ◆'),
+  },
+  {
+    id: 'eternal_singularity',
+    name: 'EBEDİ SİNGÜLARİTE',
+    description: '1 Milyonluk Nihai Güç: +1.500 Can, +%400 Hasar, +%60 Atış Hızı, +5 Mermi, +4 Bıçak, +4 Yıldırım, +5 Can/sn ve 5x Kristal!',
+    maxLevel: 1,
+    baseCost: 1000000,
+    costStep: 0,
+    costs: [1000000],
+    tier: 'legendary',
+    effectLabel: (lvl) => (lvl > 0 ? 'AKTİF — SİNGÜLARİTE' : '+1.500 Can · +%400 Hasar · 5x ◆'),
   },
 ];
 
