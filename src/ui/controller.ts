@@ -525,6 +525,11 @@ export class UIController {
 
       const el = document.createElement('div');
       const tierClass = def.tier === 'legendary' ? ' armory-legendary' : def.tier === 'master' ? ' armory-master' : '';
+      const effectText = maxed
+        ? `MAKS · ${def.effectLabel(lvl)}`
+        : lvl === 0
+          ? `Sonraki: ${def.effectLabel(1)}`
+          : `${def.effectLabel(lvl)} → ${def.effectLabel(lvl + 1)}`;
       el.className = `armory-item${tierClass}`;
       el.innerHTML = `
         <div class="armory-item-head">
@@ -533,7 +538,7 @@ export class UIController {
         </div>
         <div class="armory-item-desc">${def.description}</div>
         <div class="armory-item-foot">
-          <span class="armory-effect">${def.effectLabel(lvl)}</span>
+          <span class="armory-effect">${effectText}</span>
           <button type="button" class="buy-btn" ${canAfford ? '' : 'disabled'}>
             ${maxed ? 'MAKS.' : `◆ ${formatNum(cost)}`}
           </button>
