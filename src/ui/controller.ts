@@ -1,6 +1,7 @@
 import { SYNERGY_BONUSES } from '../data/cards';
-import { BIOMES, getUltimateById, I18N, SEASONAL_REWARDS, ULTIMATES } from '../data/content';
+import { BIOMES, getUltimateById, SEASONAL_REWARDS, ULTIMATES } from '../data/content';
 import { ALL_SKINS_VIP_PRODUCT, getSkinById, REMOVE_ADS_PRODUCT, SKINS } from '../data/cosmetics';
+import { I18N, isValidLanguage } from '../data/i18n';
 import { ARMORY_UPGRADES, getArmoryUpgradeCost, LOADOUTS } from '../data/loadouts';
 import {
   ACHIEVEMENTS,
@@ -179,21 +180,22 @@ export class UIController {
     const ult = getUltimateById(snap.ultId);
     const ultReady = snap.ultEnergy >= 100;
     const ultBtn = document.getElementById('btn-ult-hud')!;
+    const t = I18N[this.save.language ?? 'tr'];
     document.getElementById('hud-ult-name')!.textContent = `${ult.icon} ${ult.name.toUpperCase()}`;
-    document.getElementById('hud-ult-pct')!.textContent = ultReady ? (this.save.language === 'en' ? 'READY! (Q)' : 'HAZIR! (Q)') : `${snap.ultEnergy}/100`;
+    document.getElementById('hud-ult-pct')!.textContent = ultReady ? t.hudUltReady : `${snap.ultEnergy}/100`;
     (document.getElementById('hud-ult-fill') as HTMLElement).style.width = `${snap.ultEnergy}%`;
     ultBtn.classList.toggle('ready', ultReady);
 
     const mobUltBtn = document.getElementById('btn-mobile-ult')!;
     document.getElementById('mobile-ult-icon')!.textContent = ult.icon;
-    document.getElementById('mobile-ult-label')!.textContent = ultReady ? 'HAZIR!' : `${snap.ultEnergy}%`;
+    document.getElementById('mobile-ult-label')!.textContent = ultReady ? '100%' : `${snap.ultEnergy}%`;
     mobUltBtn.classList.toggle('ready', ultReady);
 
     // Kombo & Silah Evrimi rozetleri
     const comboEl = document.getElementById('hud-combo')!;
     comboEl.classList.toggle('hidden', snap.comboCount < 3);
     if (snap.comboCount >= 3) {
-      comboEl.textContent = `🔥 ${snap.comboCount}x ${this.save.language === 'en' ? 'COMBO' : 'KOMBO'}`;
+      comboEl.textContent = `🔥 ${snap.comboCount}x ${t.comboWord}`;
     }
 
     const evoEl = document.getElementById('hud-evo')!;
@@ -402,7 +404,8 @@ export class UIController {
           : 'DALGA KIRICI DÜŞTÜ';
     const causeEl = document.getElementById('gameover-death-cause')!;
     if (!summary.victory && summary.deathCause) {
-      causeEl.textContent = `☠ Ölüm Nedeni: ${summary.deathCause}`;
+      const t = I18N[this.save.language ?? 'tr'];
+      causeEl.textContent = `${t.deathCausePrefix} ${summary.deathCause}`;
       causeEl.classList.remove('hidden');
     } else {
       causeEl.classList.add('hidden');
@@ -525,7 +528,8 @@ export class UIController {
   private applyLanguage(): void {
     const lang = this.save.language ?? 'tr';
     const t = I18N[lang];
-    document.getElementById('btn-lang-toggle')!.textContent = lang === 'en' ? '🇬🇧 EN' : '🇹🇷 TR';
+    const langSel = document.getElementById('lang-select') as HTMLSelectElement | null;
+    if (langSel && langSel.value !== lang) langSel.value = lang;
     const setText = (sel: string, val: string) => {
       const el = document.querySelector(sel);
       if (el) el.textContent = val;
@@ -550,10 +554,17 @@ export class UIController {
     setText('#screen-pause h2', t.pauseTitle);
     setText('#btn-resume', t.resumeBtn);
     setText('#btn-quit-run', t.quitBtn);
+    setText('#btn-play-again', t.playAgainBtn);
     setText('.diff-btn.diff-easy', t.easy);
     setText('.diff-btn.diff-normal', t.normal);
     const hardBtn = document.querySelector('.diff-btn.diff-hard');
     if (hardBtn) hardBtn.innerHTML = `${t.hard} <span class="diff-bonus">+%60◆</span>`;
+    const questsBtn = document.getElementById('btn-quests-open');
+    if (questsBtn) {
+      const badge = document.getElementById('quests-badge')!;
+      questsBtn.childNodes[0].textContent = `${t.questsBtn} `;
+      if (!questsBtn.contains(badge)) questsBtn.appendChild(badge);
+    }
   }
 
   private animateCounter(el: HTMLElement, target: number): void {
@@ -569,7 +580,7 @@ export class UIController {
   }
 
   private renderBiomesAndUltimates(): void {
-    const lang = this.save.language ?? 'tr';
+    const t = I18N[this.save.language ?? 'tr'];
     const ultWrap = document.getElementById('ultimate-picker')!;
     ultWrap.innerHTML = '';
     for (const u of ULTIMATES) {
@@ -584,7 +595,7 @@ export class UIController {
           <span>${u.icon}</span> <strong>${u.name}</strong>
           ${unlocked ? '' : `<span class="lock-badge" style="margin-left:auto;">◆ ${formatNum(u.shardCost)}</span>`}
         </div>
-        <div class="ult-card-desc">${lang === 'en' ? u.descEn : u.descTr}</div>
+        <div class="ult-card-desc">${t.ultDesc[u.id]}</div>
       `;
       btn.addEventListener('click', () => {
         if (unlocked) {
@@ -606,7 +617,7 @@ export class UIController {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = `biome-pill ${active ? 'active' : ''}`;
-      btn.textContent = `${b.icon} ${lang === 'en' ? b.nameEn : b.nameTr}`;
+      btn.textContent = `${b.icon} ${t.biomes[b.id]}`;
       btn.addEventListener('click', () => {
         this.save.selectedBiome = b.id;
         persistSaveData(this.save);
@@ -1500,11 +1511,14 @@ export class UIController {
       this.activeQuestTab = 'season';
       this.renderQuests();
     });
-    document.getElementById('btn-lang-toggle')!.addEventListener('click', () => {
-      this.save.language = this.save.language === 'en' ? 'tr' : 'en';
-      persistSaveData(this.save);
-      this.actions.onSaveChanged(this.save);
-      this.renderHub();
+    const langSel = document.getElementById('lang-select') as HTMLSelectElement | null;
+    langSel?.addEventListener('change', () => {
+      if (isValidLanguage(langSel.value)) {
+        this.save.language = langSel.value;
+        persistSaveData(this.save);
+        this.actions.onSaveChanged(this.save);
+        this.renderHub();
+      }
     });
     document.getElementById('btn-summary-armory')!.addEventListener('click', () => this.openArmory('gameover', 'upgrades'));
     document.getElementById('btn-armory-close')!.addEventListener('click', () => this.closeArmory());

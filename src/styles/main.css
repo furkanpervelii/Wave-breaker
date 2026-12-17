@@ -2302,3 +2302,19 @@ button {
   font-size: 0.85rem;
   font-weight: 700;
 }
+
+.lang-select {
+  background: rgba(15, 23, 42, 0.88);
+  color: var(--text-main);
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  padding: 7px 10px;
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.lang-select:hover {
+  border-color: var(--accent-cyan);
+}

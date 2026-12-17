@@ -1,3 +1,4 @@
+import { isValidLanguage } from '../data/i18n';
 import { createDefaultQuestProgress, createEmptyPeriodStats, syncQuestPeriods } from '../data/quests';
 import { ArmoryUpgradeId, BiomeId, DifficultyMode, Language, LoadoutId, QuestProgressState, SaveData, Settings, SkinId, UltimateId } from '../types/game';
 
@@ -107,7 +108,7 @@ export function loadSaveData(): SaveData {
         ? parsed.difficulty
         : 'normal';
 
-    const language: Language = parsed.language === 'en' ? 'en' : 'tr';
+    const language: Language = isValidLanguage(parsed.language) ? parsed.language : 'tr';
     const selectedBiome: BiomeId =
       parsed.selectedBiome === 'volcano' || parsed.selectedBiome === 'glacier' || parsed.selectedBiome === 'cyber'
         ? parsed.selectedBiome

@@ -7,7 +7,22 @@ export type DifficultyMode = 'easy' | 'normal' | 'hard';
 export type BiomeId = 'obsidian' | 'volcano' | 'glacier' | 'cyber';
 export type UltimateId = 'inferno' | 'frost_breaker' | 'thunderstorm' | 'dark_guardian';
 export type WeaponEvolutionId = 'none' | 'hyper_railcannon' | 'storm_lance' | 'supernova_cannon';
-export type Language = 'tr' | 'en';
+export type Language =
+  | 'tr'
+  | 'en'
+  | 'ru'
+  | 'de'
+  | 'fr'
+  | 'es'
+  | 'it'
+  | 'pt'
+  | 'nl'
+  | 'pl'
+  | 'uk'
+  | 'sv'
+  | 'zh'
+  | 'hi'
+  | 'id';
 
 export interface Vec2 {
   x: number;
