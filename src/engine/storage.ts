@@ -1,4 +1,4 @@
-import { ArmoryUpgradeId, LoadoutId, SaveData, Settings, SkinId } from '../types/game';
+import { ArmoryUpgradeId, DifficultyMode, LoadoutId, SaveData, Settings, SkinId } from '../types/game';
 
 const STORAGE_KEY = 'dalga_kirici_save_v1';
 
@@ -6,6 +6,7 @@ export function createDefaultSave(): SaveData {
   return {
     version: 2,
     playerName: 'Savaşçı',
+    difficulty: 'normal',
     rankPoints: 0,
     shards: 0,
     blueStones: 0,
@@ -91,12 +92,18 @@ export function loadSaveData(): SaveData {
     const equippedSkin: SkinId =
       parsed.equippedSkin && ownedSkins.includes(parsed.equippedSkin) ? parsed.equippedSkin : 'classic';
 
+    const difficulty: DifficultyMode =
+      parsed.difficulty === 'easy' || parsed.difficulty === 'normal' || parsed.difficulty === 'hard'
+        ? parsed.difficulty
+        : 'normal';
+
     return {
       version: 2,
       playerName:
         typeof parsed.playerName === 'string' && parsed.playerName.trim().length > 0
           ? parsed.playerName.trim().slice(0, 16)
           : 'Savaşçı',
+      difficulty,
       rankPoints:
         typeof parsed.rankPoints === 'number' && Number.isFinite(parsed.rankPoints)
           ? Math.max(0, Math.floor(parsed.rankPoints))

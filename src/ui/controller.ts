@@ -4,6 +4,7 @@ import { ARMORY_UPGRADES, getArmoryUpgradeCost, LOADOUTS } from '../data/loadout
 import { persistSaveData, resetSaveData } from '../engine/storage';
 import {
   ArmoryUpgradeId,
+  DifficultyMode,
   GamePhase,
   HudSnapshot,
   LoadoutId,
@@ -1010,11 +1011,29 @@ export class UIController {
     (document.getElementById('opt-virtual-joystick') as HTMLInputElement).checked = this.save.settings.virtualJoystick;
     (document.getElementById('opt-auto-pick') as HTMLInputElement).checked = this.save.settings.autoPickUpgrades;
     this.mobileControlsEl.classList.toggle('hidden', !this.save.settings.virtualJoystick);
+    this.syncDifficultyButtons();
     this.updateMuteButtons();
+  }
+
+  private syncDifficultyButtons(): void {
+    const mode = this.save.difficulty ?? 'normal';
+    document.querySelectorAll<HTMLButtonElement>('#difficulty-picker .diff-btn').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.diff === mode);
+    });
   }
 
   private bindEvents(): void {
     document.getElementById('btn-start-run')!.addEventListener('click', () => this.actions.onStartRun());
+    document.querySelectorAll<HTMLButtonElement>('#difficulty-picker .diff-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const mode = btn.dataset.diff as DifficultyMode;
+        if (mode !== 'easy' && mode !== 'normal' && mode !== 'hard') return;
+        this.save.difficulty = mode;
+        persistSaveData(this.save);
+        this.actions.onSaveChanged(this.save);
+        this.syncDifficultyButtons();
+      });
+    });
     document.getElementById('btn-start-ranked')!.addEventListener('click', () => this.actions.onStartRanked());
     document.getElementById('btn-show-ranked')!.addEventListener('click', () => {
       this.showAdvancedModes = true;

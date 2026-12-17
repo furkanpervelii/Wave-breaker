@@ -2,6 +2,7 @@ export type Rarity = 'common' | 'rare' | 'epic';
 export type SynergyTag = 'kinetic' | 'shock' | 'heavy';
 export type GamePhase = 'title' | 'playing' | 'levelup' | 'paused' | 'gameover';
 export type EnemyKind = 'swarmer' | 'bruiser' | 'spitter' | 'dasher' | 'warden';
+export type DifficultyMode = 'easy' | 'normal' | 'hard';
 
 export interface Vec2 {
   x: number;
@@ -153,6 +154,7 @@ export interface BestRunStats {
 export interface SaveData {
   version: number;
   playerName: string;
+  difficulty: DifficultyMode;
   rankPoints: number;
   shards: number;
   blueStones: number;

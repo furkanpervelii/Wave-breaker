@@ -1833,3 +1833,55 @@ button {
   opacity: 0.72;
   transform: scale(0.95);
 }
+
+/* ==================== ZORLUK MODU SEÇİCİ (KOLAY / ORTA / ZOR) ==================== */
+.difficulty-picker {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 11px;
+  background: rgba(15, 23, 42, 0.85);
+  border: 1px solid var(--border-subtle);
+}
+
+.diff-btn {
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--text-muted);
+  padding: 7px 11px;
+  border-radius: 8px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.14s, border-color 0.14s, color 0.14s, transform 0.1s;
+}
+
+.diff-btn:hover {
+  color: var(--text-main);
+  background: rgba(30, 41, 59, 0.7);
+}
+
+.diff-btn.active.diff-easy {
+  background: rgba(34, 197, 94, 0.22);
+  border-color: rgba(74, 222, 128, 0.65);
+  color: #bbf7d0;
+}
+
+.diff-btn.active.diff-normal {
+  background: rgba(250, 204, 21, 0.2);
+  border-color: rgba(250, 204, 21, 0.65);
+  color: #fef08a;
+}
+
+.diff-btn.active.diff-hard {
+  background: rgba(239, 68, 68, 0.24);
+  border-color: rgba(248, 113, 113, 0.7);
+  color: #fecaca;
+}
+
+.diff-bonus {
+  font-size: 0.7rem;
+  color: #fbbf24;
+  margin-left: 2px;
+}

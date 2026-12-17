@@ -124,6 +124,53 @@ export class GameSimulation {
     this.player = this.createPlayer(saveData);
   }
 
+  private getDifficultyConfig() {
+    const mode = this.saveData.difficulty ?? 'normal';
+    if (mode === 'easy') {
+      return {
+        label: 'KOLAY',
+        hpMult: 0.76,
+        dmgMult: 0.72,
+        speedMult: 0.9,
+        spawnIntervalMult: 1.2,
+        maxEnemiesMult: 0.82,
+        healChance: 0.075,
+        healAmt: 24,
+        eliteMinLevel: 6,
+        shardMult: 1.0,
+        invulnSec: 0.62,
+      };
+    }
+    if (mode === 'hard') {
+      return {
+        label: 'ZOR',
+        hpMult: 1.32,
+        dmgMult: 1.3,
+        speedMult: 1.1,
+        spawnIntervalMult: 0.84,
+        maxEnemiesMult: 1.18,
+        healChance: 0.035,
+        healAmt: 16,
+        eliteMinLevel: 3,
+        shardMult: 1.6,
+        invulnSec: 0.42,
+      };
+    }
+    return {
+      label: 'ORTA',
+      hpMult: 1.0,
+      dmgMult: 1.0,
+      speedMult: 1.0,
+      spawnIntervalMult: 1.0,
+      maxEnemiesMult: 1.0,
+      healChance: 0.05,
+      healAmt: 20,
+      eliteMinLevel: 4,
+      shardMult: 1.2,
+      invulnSec: 0.5,
+    };
+  }
+
   public updateSaveData(saveData: SaveData): void {
     this.saveData = saveData;
     this.audio.setEnabled(saveData.settings.audioEnabled);
@@ -178,7 +225,13 @@ export class GameSimulation {
       homingStrength: (lv.homing_ai ?? 0) * 4.5,
       dashShockwave: lv.dash_nova ?? 0,
       novaInterval: novaLvl > 0 ? Math.max(2.2, 5.2 - novaLvl * 1.0) : 0,
-      shardBonusMult: (1 + lv.greed * 0.25) * goldenMult * (apex ? 2 : 1) * (cosmic ? 3 : 1) * (eternal ? 5 : 1),
+      shardBonusMult:
+        (1 + lv.greed * 0.25) *
+        goldenMult *
+        (apex ? 2 : 1) *
+        (cosmic ? 3 : 1) *
+        (eternal ? 5 : 1) *
+        this.getDifficultyConfig().shardMult,
       xpBonusMult: (1 + (lv.xp_booster ?? 0) * 0.2) * (cosmic ? 1.5 : 1) * (eternal ? 2 : 1),
     };
 
@@ -249,7 +302,7 @@ export class GameSimulation {
     this.bossSpawnedForWave = 0;
     this.lowHpBeatTimer = 0;
 
-    this.showWaveBanner('SÜRÜYE KARŞI HAYATTA KAL', 'DALGA 1');
+    this.showWaveBanner(`SÜRÜYE KARŞI HAYATTA KAL · ${this.getDifficultyConfig().label}`, 'DALGA 1');
     this.setPhase('playing');
     this.audio.playWaveWarning(false);
 
@@ -594,11 +647,12 @@ export class GameSimulation {
       }
     }
 
-    // Spawn cadence scales with wave & level (tam orta denge)
+    // Spawn cadence scales with wave, level & selected difficulty mode
+    const diff = this.getDifficultyConfig();
     this.spawnTimer -= dt;
-    const maxEnemies = Math.min(98, Math.floor(19 + this.wave * 5.5 + (this.level - 1) * 1.5));
+    const maxEnemies = Math.min(115, Math.floor((19 + this.wave * 5.5 + (this.level - 1) * 1.5) * diff.maxEnemiesMult));
     if (this.spawnTimer <= 0 && this.enemies.length < maxEnemies) {
-      const interval = Math.max(0.19, 0.99 - this.wave * 0.09 - (this.level - 1) * 0.014);
+      const interval = Math.max(0.15, (0.99 - this.wave * 0.09 - (this.level - 1) * 0.014) * diff.spawnIntervalMult);
       this.spawnTimer = interval;
 
       const batchSize =
@@ -630,12 +684,14 @@ export class GameSimulation {
     // Güvenli doğma noktası: arena sınırına kırpıldıktan sonra bile oyuncudan uzak olmalı
     const { x, y } = this.pickSpawnPoint(kind === 'warden' ? 460 : 360);
 
-    // Tam orta denge zorluk artışı
+    // Seçilen zorluk moduna göre (Kolay / Orta / Zor) ölçekleme
+    const diff = this.getDifficultyConfig();
     const lvl = this.level - 1;
     const hpScale =
       (1 + (this.wave - 1) * 0.32 + lvl * (kind === 'warden' ? 0.065 : 0.13)) *
-      (1 + Math.max(0, lvl - 2) * 0.035);
-    const dmgScale = 1 + (this.wave - 1) * 0.19 + lvl * 0.06;
+      (1 + Math.max(0, lvl - 2) * 0.035) *
+      diff.hpMult;
+    const dmgScale = (1 + (this.wave - 1) * 0.19 + lvl * 0.06) * diff.dmgMult;
     const speedBonus = Math.min(76, lvl * 2.8);
 
     let radius = 14;
@@ -706,9 +762,12 @@ export class GameSimulation {
       }
     }
 
-    // Seviye 4+ sonrası normal düşmanlar dengeli olasılıkla Elit olarak doğar
-    if (!isBoss && this.level >= 4) {
-      const eliteChance = Math.min(0.30, (this.level - 3) * 0.026);
+    // Zorluk hız çarpanı
+    speed *= diff.speedMult;
+
+    // Seçilen moda göre normal düşmanlar artan olasılıkla Elit olarak doğar
+    if (!isBoss && this.level >= diff.eliteMinLevel) {
+      const eliteChance = Math.min(0.32, (this.level - (diff.eliteMinLevel - 1)) * 0.026);
       if (Math.random() < eliteChance) {
         isElite = true;
         radius = Math.round(radius * 1.18);
@@ -1382,8 +1441,9 @@ export class GameSimulation {
       if (e.isElite || Math.random() < 0.04) {
         this.spawnPickup('blue_stone', e.x + (Math.random() - 0.5) * 16, e.y + (Math.random() - 0.5) * 16, e.isElite ? 2 : 1);
       }
-      if (Math.random() < 0.05) {
-        this.spawnPickup('heal', e.x, e.y, 20);
+      const diff = this.getDifficultyConfig();
+      if (Math.random() < diff.healChance) {
+        this.spawnPickup('heal', e.x, e.y, diff.healAmt);
       }
     }
   }
@@ -1393,7 +1453,7 @@ export class GameSimulation {
     if (this.phase !== 'playing' || p.invulnTimer > 0) return;
 
     p.stats.hp = Math.max(0, p.stats.hp - amount);
-    p.invulnTimer = 0.5;
+    p.invulnTimer = this.getDifficultyConfig().invulnSec;
     p.hitFlashTimer = 0.16;
     this.triggerScreenShake(0.22, 8);
     if (this.saveData.settings.screenShake) {
