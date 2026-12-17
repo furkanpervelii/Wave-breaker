@@ -401,7 +401,7 @@ export class UIController {
     const compactStart = isFirstTime && !this.showAdvancedModes;
     this.screenTitle.classList.toggle('first-run-mode', compactStart);
     document.getElementById('btn-start-ranked')!.classList.toggle('hidden', compactStart);
-    this.inputPlayerName.classList.toggle('hidden', compactStart);
+    this.inputPlayerName.classList.add('hidden');
     document.getElementById('btn-show-ranked')!.classList.toggle('hidden', !compactStart);
 
     const listEl = document.getElementById('loadout-list')!;
@@ -991,9 +991,9 @@ export class UIController {
     if (canBuyAny) {
       this.setGuideTip('title-buy', '◆ Cephanelik\'te yeni yükseltme alabilecek Kristalin var!', 'gold');
     } else if (isFirstTime) {
-      this.setGuideTip('title-start', '▶ Öncü hazır! Hemen <strong>Tek Oyunculu</strong> düğmesine basıp arenaya gir.', 'info');
+      this.setGuideTip('title-start', '▶ Öncü hazır! Hemen <strong>Oyna</strong> düğmesine basıp arenaya gir.', 'info');
     } else {
-      this.setGuideTip('title-start', '▶ Donanımını seç ve "Koşuya Başla" ile arenaya gir!', 'info');
+      this.setGuideTip('title-start', '▶ Donanımını seç ve "Oyna" ile arenaya gir!', 'info');
     }
   }
 
