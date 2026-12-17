@@ -1398,6 +1398,9 @@ export class UIController {
     (document.getElementById('opt-mouse-move') as HTMLInputElement).checked = this.save.settings.mouseMove;
     (document.getElementById('opt-virtual-joystick') as HTMLInputElement).checked = this.save.settings.virtualJoystick;
     (document.getElementById('opt-auto-pick') as HTMLInputElement).checked = this.save.settings.autoPickUpgrades;
+    (document.getElementById('opt-neon-glow') as HTMLInputElement).checked = this.save.settings.neonGlow ?? true;
+    (document.getElementById('opt-graphics-quality') as HTMLSelectElement).value = this.save.settings.graphicsQuality ?? 'high';
+    (document.getElementById('opt-particle-density') as HTMLSelectElement).value = this.save.settings.particleDensity ?? 'high';
     this.mobileControlsEl.classList.toggle('hidden', !this.save.settings.virtualJoystick);
     this.syncDifficultyButtons();
     this.updateMuteButtons();
@@ -1525,7 +1528,15 @@ export class UIController {
     document.getElementById('btn-settings-close')!.addEventListener('click', () => this.closeSettings());
     document.getElementById('btn-settings-done')!.addEventListener('click', () => this.closeSettings());
 
-    const bindSetting = (id: string, key: keyof SaveData['settings']) => {
+    type BooleanSettingKey =
+      | 'audioEnabled'
+      | 'screenShake'
+      | 'damageNumbers'
+      | 'mouseMove'
+      | 'virtualJoystick'
+      | 'autoPickUpgrades'
+      | 'neonGlow';
+    const bindSetting = (id: string, key: BooleanSettingKey) => {
       const el = document.getElementById(id) as HTMLInputElement;
       el.addEventListener('change', () => {
         this.save.settings[key] = el.checked;
@@ -1542,5 +1553,20 @@ export class UIController {
     bindSetting('opt-mouse-move', 'mouseMove');
     bindSetting('opt-virtual-joystick', 'virtualJoystick');
     bindSetting('opt-auto-pick', 'autoPickUpgrades');
+    bindSetting('opt-neon-glow', 'neonGlow');
+
+    const gfxEl = document.getElementById('opt-graphics-quality') as HTMLSelectElement;
+    gfxEl.addEventListener('change', () => {
+      this.save.settings.graphicsQuality = gfxEl.value as SaveData['settings']['graphicsQuality'];
+      persistSaveData(this.save);
+      this.actions.onSaveChanged(this.save);
+    });
+
+    const partEl = document.getElementById('opt-particle-density') as HTMLSelectElement;
+    partEl.addEventListener('change', () => {
+      this.save.settings.particleDensity = partEl.value as SaveData['settings']['particleDensity'];
+      persistSaveData(this.save);
+      this.actions.onSaveChanged(this.save);
+    });
   }
 }

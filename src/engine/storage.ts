@@ -56,6 +56,9 @@ export function createDefaultSave(): SaveData {
       mouseMove: true,
       virtualJoystick: true,
       autoPickUpgrades: true,
+      graphicsQuality: 'high',
+      neonGlow: true,
+      particleDensity: 'high',
     },
     quests: createDefaultQuestProgress(),
   };

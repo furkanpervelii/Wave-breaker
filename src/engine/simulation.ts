@@ -7,6 +7,7 @@ import {
   EnemyEntity,
   EnemyKind,
   FloatingText,
+  FloorFlash,
   GamePhase,
   HudSnapshot,
   LightningArc,
@@ -77,6 +78,8 @@ export class GameSimulation {
   public projectiles: ProjectileEntity[] = [];
   public pickups: PickupEntity[] = [];
   public particles: Particle[] = [];
+  public floorFlashes: FloorFlash[] = [];
+  public playerTrail: Array<{ x: number; y: number; life: number; maxLife: number }> = [];
   public afterimages: Afterimage[] = [];
   public shockwaves: ShockwaveRing[] = [];
   public lightningArcs: LightningArc[] = [];
@@ -88,7 +91,11 @@ export class GameSimulation {
   public hitStopTimer = 0;
   public screenFlashAlpha = 0;
   public screenFlashColor = '#ffffff';
+  public damageVignetteTimer = 0;
+  public levelUpCelebrationTimer = 0;
   private pendingDoubleWaveTimer = 0;
+  private particlePool: Particle[] = [];
+  private trailTimer = 0;
 
   public wave = 1;
   public waveTimer = 0;
@@ -284,6 +291,8 @@ export class GameSimulation {
     this.projectiles = [];
     this.pickups = [];
     this.particles = [];
+    this.floorFlashes = [];
+    this.playerTrail = [];
     this.afterimages = [];
     this.shockwaves = [];
     this.lightningArcs = [];
@@ -295,6 +304,8 @@ export class GameSimulation {
     this.shakeMagnitude = 0;
     this.hitStopTimer = 0;
     this.screenFlashAlpha = 0;
+    this.damageVignetteTimer = 0;
+    this.levelUpCelebrationTimer = 0;
     this.pendingDoubleWaveTimer = 0;
 
     this.wave = 1;
@@ -542,6 +553,14 @@ export class GameSimulation {
 
   public getSelectedBiome() {
     return getBiomeById(this.saveData.selectedBiome ?? 'obsidian');
+  }
+
+  public getGraphicsSettings() {
+    return {
+      quality: this.saveData.settings.graphicsQuality ?? 'high',
+      neonGlow: this.saveData.settings.neonGlow ?? true,
+      particleDensity: this.saveData.settings.particleDensity ?? 'high',
+    };
   }
 
   public getSelectedUltimate() {
@@ -893,7 +912,7 @@ export class GameSimulation {
     let damage = 11 * dmgScale;
     let xpValue = 8;
     let shardChance = 0.12;
-    let color = '#fb7185';
+    let color = '#FF3158';
     let knockbackResist = 0;
     let isBoss = false;
     let isElite = false;
@@ -907,7 +926,7 @@ export class GameSimulation {
       damage = 19 * dmgScale;
       xpValue = 18;
       shardChance = 0.3;
-      color = '#f97316';
+      color = '#B34BFA';
       knockbackResist = 0.66;
     } else if (kind === 'spitter') {
       radius = 15;
@@ -916,7 +935,7 @@ export class GameSimulation {
       damage = 13 * dmgScale;
       xpValue = 14;
       shardChance = 0.22;
-      color = '#a855f7';
+      color = '#FFD700';
       knockbackResist = 0.16;
     } else if (kind === 'dasher') {
       radius = 15;
@@ -925,7 +944,7 @@ export class GameSimulation {
       damage = 17 * dmgScale;
       xpValue = 16;
       shardChance = 0.28;
-      color = '#facc15';
+      color = '#FF8A2B';
       knockbackResist = 0.26;
     } else if (kind === 'warden') {
       radius = 34;
@@ -1152,6 +1171,17 @@ export class GameSimulation {
     const edgePad = Math.max(p.radius + 14, p.radius * this.getPlayerVisualScale() + 8);
     p.x = Math.max(edgePad, Math.min(ARENA_WIDTH - edgePad, p.x + p.vx * dt));
     p.y = Math.max(edgePad, Math.min(ARENA_HEIGHT - edgePad, p.y + p.vy * dt));
+
+    // Hareket ederken arkada kısa neon enerji izi
+    if (Math.hypot(p.vx, p.vy) > 40) {
+      this.trailTimer -= dt;
+      if (this.trailTimer <= 0) {
+        this.trailTimer = 0.032;
+        if (this.playerTrail.length < 22) {
+          this.playerTrail.push({ x: p.x, y: p.y, life: 0.24, maxLife: 0.24 });
+        }
+      }
+    }
 
     // Pulse Reactor Nova
     if (s.novaInterval > 0) {
@@ -1428,6 +1458,7 @@ export class GameSimulation {
     knockback: boolean
   ): void {
     this.spawnShockwave(x, y, radius, color, 3);
+    this.spawnFloorFlash(x, y, radius * 1.15, color, 0.34);
     this.audio.playExplosion();
     const targets = this.enemies.slice();
     for (const e of targets) {
@@ -1792,8 +1823,9 @@ export class GameSimulation {
     }
     if (e.isBoss) this.bossesKilledInRun += 1;
     if (e.isFinal) this.megaBossesKilledInRun += 1;
-    // Güçlü neon patlama: parçacık + kısa ölüm şok halkası
-    this.spawnParticles(e.x, e.y, e.isBoss ? 44 : 16, e.color, e.isBoss ? 330 : 210);
+    // Güçlü neon patlama: geometrik parçalanma kıymıkları + ölüm şok halkası + zemin aydınlanması
+    this.spawnParticles(e.x, e.y, e.isBoss ? 44 : 14, e.color, e.isBoss ? 330 : 220, 'shard');
+    this.spawnFloorFlash(e.x, e.y, e.isBoss ? 220 : e.radius * 3.4, e.color, e.isBoss ? 0.55 : 0.24);
     if (!e.isBoss) {
       this.spawnShockwave(e.x, e.y, e.radius * 2.2, e.color, 2);
     }
@@ -1855,6 +1887,7 @@ export class GameSimulation {
     p.stats.hp = Math.max(0, p.stats.hp - amount);
     p.invulnTimer = this.getDifficultyConfig().invulnSec;
     p.hitFlashTimer = 0.16;
+    this.damageVignetteTimer = 0.42;
     this.triggerScreenShake(0.22, 8);
     if (this.saveData.settings.screenShake) {
       this.hitStopTimer = 0.04;
@@ -1924,19 +1957,23 @@ export class GameSimulation {
         this.pickups.splice(i, 1);
         if (item.kind === 'xp') {
           this.audio.playPickup(false);
+          this.spawnParticles(item.x, item.y, 4, '#35E4FF', 110, 'spark');
           this.gainXp(item.value);
         } else if (item.kind === 'shard') {
           const gained = Math.max(1, Math.round(item.value * p.stats.shardBonusMult));
           this.shardsInRun += gained;
           this.audio.playPickup(true);
-          this.spawnFloatingText(p.x, p.y - 22, `+${gained}◆`, '#fbbf24', 0.95);
+          this.spawnParticles(item.x, item.y, 6, '#FFD700', 140, 'spark');
+          this.spawnFloatingText(p.x, p.y - 22, `+${gained}◆`, '#FFD700', 0.95);
         } else if (item.kind === 'blue_stone') {
           this.blueStonesInRun += item.value;
           this.audio.playPickup(true);
+          this.spawnParticles(item.x, item.y, 6, '#35E4FF', 145, 'spark');
           this.spawnFloatingText(p.x, p.y - 24, `+${item.value}💠`, '#38bdf8', 1.0);
         } else if (item.kind === 'heal') {
           p.stats.hp = Math.min(p.stats.maxHp, p.stats.hp + item.value);
           this.audio.playPickup(true);
+          this.spawnParticles(item.x, item.y, 8, '#4ade80', 150, 'spark');
           this.spawnFloatingText(p.x, p.y - 22, `+${item.value} CAN`, '#4ade80', 1.0);
         }
       }
@@ -1948,6 +1985,8 @@ export class GameSimulation {
     while (this.xp >= this.xpToNext) {
       this.xp -= this.xpToNext;
       this.level += 1;
+      this.levelUpCelebrationTimer = 0.65;
+      this.spawnFloorFlash(this.player.x, this.player.y, 190, '#35E4FF', 0.45);
       // 50, 100, 200+ seviyelere kadar dengeli tırmanış eğrisi
       this.xpToNext = Math.round(30 + this.level * 17 + Math.min(1020, Math.pow(this.level, 1.3) * 4.1));
       this.audio.playLevelUp();
@@ -2017,17 +2056,35 @@ export class GameSimulation {
     if (this.shakeTime > 0) {
       this.shakeTime = Math.max(0, this.shakeTime - dt);
     }
+    if (this.damageVignetteTimer > 0) {
+      this.damageVignetteTimer = Math.max(0, this.damageVignetteTimer - dt);
+    }
+    if (this.levelUpCelebrationTimer > 0) {
+      this.levelUpCelebrationTimer = Math.max(0, this.levelUpCelebrationTimer - dt);
+    }
+
+    for (let i = this.floorFlashes.length - 1; i >= 0; i--) {
+      this.floorFlashes[i].life -= dt;
+      if (this.floorFlashes[i].life <= 0) this.floorFlashes.splice(i, 1);
+    }
+
+    for (let i = this.playerTrail.length - 1; i >= 0; i--) {
+      this.playerTrail[i].life -= dt;
+      if (this.playerTrail[i].life <= 0) this.playerTrail.splice(i, 1);
+    }
 
     for (let i = this.particles.length - 1; i >= 0; i--) {
       const pt = this.particles[i];
       pt.life -= dt;
       if (pt.life <= 0) {
         this.particles.splice(i, 1);
+        if (this.particlePool.length < 480) this.particlePool.push(pt);
       } else {
         pt.x += pt.vx * dt;
         pt.y += pt.vy * dt;
         pt.vx *= 0.92;
         pt.vy *= 0.92;
+        if (pt.spin) pt.angle = (pt.angle ?? 0) + pt.spin * dt;
       }
     }
 
@@ -2123,21 +2180,47 @@ export class GameSimulation {
     return best;
   }
 
-  private spawnParticles(x: number, y: number, count: number, color: string, speed: number): void {
-    for (let i = 0; i < count; i++) {
+  private spawnFloorFlash(x: number, y: number, radius: number, color: string, life = 0.28): void {
+    const q = this.saveData.settings.graphicsQuality ?? 'high';
+    if (q === 'low') return;
+    if (this.floorFlashes.length >= (q === 'ultra' ? 28 : 16)) {
+      this.floorFlashes.shift();
+    }
+    this.floorFlashes.push({ x, y, radius, color, life, maxLife: life });
+  }
+
+  private spawnParticles(
+    x: number,
+    y: number,
+    count: number,
+    color: string,
+    speed: number,
+    shape: Particle['shape'] = 'square'
+  ): void {
+    const q = this.saveData.settings.graphicsQuality ?? 'high';
+    const dens = this.saveData.settings.particleDensity ?? 'high';
+    const maxCap = q === 'low' ? 75 : q === 'medium' ? 170 : q === 'ultra' ? 460 : 300;
+    const densityMult = dens === 'low' ? 0.45 : dens === 'medium' ? 0.72 : 1;
+    const spawnCount = Math.max(1, Math.round(count * densityMult));
+
+    for (let i = 0; i < spawnCount; i++) {
+      if (this.particles.length >= maxCap) break;
       const a = Math.random() * Math.PI * 2;
       const sp = speed * (0.35 + Math.random() * 0.65);
-      const maxLife = 0.22 + Math.random() * 0.28;
-      this.particles.push({
-        x,
-        y,
-        vx: Math.cos(a) * sp,
-        vy: Math.sin(a) * sp,
-        life: maxLife,
-        maxLife,
-        size: 2 + Math.random() * 3.5,
-        color,
-      });
+      const maxLife = 0.22 + Math.random() * 0.3;
+      const pt = this.particlePool.pop() ?? ({} as Particle);
+      pt.x = x;
+      pt.y = y;
+      pt.vx = Math.cos(a) * sp;
+      pt.vy = Math.sin(a) * sp;
+      pt.life = maxLife;
+      pt.maxLife = maxLife;
+      pt.size = shape === 'shard' ? 3.5 + Math.random() * 4.5 : 2 + Math.random() * 3.2;
+      pt.color = color;
+      pt.shape = shape;
+      pt.angle = Math.random() * Math.PI * 2;
+      pt.spin = shape === 'shard' ? (Math.random() - 0.5) * 14 : 0;
+      this.particles.push(pt);
     }
   }
 

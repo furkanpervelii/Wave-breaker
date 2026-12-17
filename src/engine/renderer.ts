@@ -7,6 +7,11 @@ export class CanvasRenderer {
   private ctx: CanvasRenderingContext2D;
   private width = 1280;
   private height = 720;
+  private viewLeft = 0;
+  private viewRight = 1280;
+  private viewTop = 0;
+  private viewBottom = 720;
+  private ambientMotes: Array<{ x: number; y: number; r: number; speed: number; phase: number }> = [];
 
   constructor(canvas: HTMLCanvasElement) {
     const ctx = canvas.getContext('2d');
@@ -14,6 +19,19 @@ export class CanvasRenderer {
       throw new Error('Could not initialize 2D canvas context');
     }
     this.ctx = ctx;
+    for (let i = 0; i < 42; i++) {
+      this.ambientMotes.push({
+        x: Math.random() * ARENA_WIDTH,
+        y: Math.random() * ARENA_HEIGHT,
+        r: 1.2 + Math.random() * 2.2,
+        speed: 8 + Math.random() * 14,
+        phase: Math.random() * Math.PI * 2,
+      });
+    }
+  }
+
+  private isInView(x: number, y: number, pad = 64): boolean {
+    return x >= this.viewLeft - pad && x <= this.viewRight + pad && y >= this.viewTop - pad && y <= this.viewBottom + pad;
   }
 
   public resize(width: number, height: number, dpr: number): void {
@@ -32,9 +50,17 @@ export class CanvasRenderer {
     const w = this.width;
     const h = this.height;
 
-    // Deep obsidian backdrop
-    ctx.fillStyle = '#070b12';
+    const gfx = sim.getGraphicsSettings();
+    const hasBoss = sim.enemies.some((e) => e.isBoss && e.hp > 0);
+
+    // Signature deep navy-obsidian backdrop (#080E1C)
+    ctx.fillStyle = '#080E1C';
     ctx.fillRect(0, 0, w, h);
+
+    // Parallax deep background depth layer (skipped on Low)
+    if (gfx.quality !== 'low') {
+      this.drawParallaxBackdrop(ctx, sim, w, h, hasBoss);
+    }
 
     // Camera transform + micro screen shake
     let shakeX = 0;
@@ -47,13 +73,21 @@ export class CanvasRenderer {
 
     const camOffsetX = Math.round(w / 2 - sim.camera.x + shakeX);
     const camOffsetY = Math.round(h / 2 - sim.camera.y + shakeY);
+    this.viewLeft = sim.camera.x - w / 2;
+    this.viewRight = sim.camera.x + w / 2;
+    this.viewTop = sim.camera.y - h / 2;
+    this.viewBottom = sim.camera.y + h / 2;
 
     ctx.save();
     ctx.translate(camOffsetX, camOffsetY);
 
-    this.drawArenaFloor(ctx, sim);
+    this.drawArenaFloor(ctx, sim, hasBoss);
+    if (gfx.quality !== 'low') {
+      this.drawFloorFlashes(ctx, sim);
+    }
     this.drawShockwaves(ctx, sim);
     this.drawPickups(ctx, sim);
+    this.drawPlayerTrail(ctx, sim);
     this.drawAfterimages(ctx, sim);
     this.drawEnemyTelegraphs(ctx, sim);
     this.drawEnemies(ctx, sim);
@@ -71,16 +105,24 @@ export class CanvasRenderer {
 
     ctx.restore();
 
-    // Subtle vignette for focus & depth + low HP red pulse warning
+    // Controlled vignette + damage edge pulse + level-up celebration edge glow
     const hpRatio = sim.player.stats.hp / Math.max(1, sim.player.stats.maxHp);
     const lowHp = sim.phase === 'playing' && hpRatio > 0 && hpRatio <= 0.3;
     const grad = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.36, w / 2, h / 2, Math.max(w, h) * 0.78);
     grad.addColorStop(0, 'rgba(0,0,0,0)');
-    if (lowHp) {
+    if (sim.damageVignetteTimer > 0) {
+      const dmgAlpha = Math.min(0.5, sim.damageVignetteTimer * 1.15);
+      grad.addColorStop(1, `rgba(255, 49, 88, ${dmgAlpha.toFixed(2)})`);
+    } else if (sim.levelUpCelebrationTimer > 0) {
+      const lvlAlpha = Math.min(0.35, sim.levelUpCelebrationTimer * 0.55);
+      grad.addColorStop(1, `rgba(53, 228, 255, ${lvlAlpha.toFixed(2)})`);
+    } else if (lowHp) {
       const pulse = 0.28 + Math.abs(Math.sin(performance.now() * 0.007)) * 0.24;
-      grad.addColorStop(1, `rgba(220, 38, 38, ${pulse.toFixed(2)})`);
+      grad.addColorStop(1, `rgba(255, 49, 88, ${pulse.toFixed(2)})`);
+    } else if (hasBoss) {
+      grad.addColorStop(1, 'rgba(65, 10, 32, 0.55)');
     } else {
-      grad.addColorStop(1, 'rgba(3,6,12,0.52)');
+      grad.addColorStop(1, 'rgba(4, 8, 18, 0.52)');
     }
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, w, h);
@@ -95,22 +137,91 @@ export class CanvasRenderer {
     }
   }
 
-  private drawArenaFloor(ctx: CanvasRenderingContext2D, sim: GameSimulation): void {
+  private drawParallaxBackdrop(
+    ctx: CanvasRenderingContext2D,
+    sim: GameSimulation,
+    w: number,
+    h: number,
+    hasBoss: boolean
+  ): void {
+    const px = -(sim.camera.x * 0.22) % 160;
+    const py = -(sim.camera.y * 0.22) % 160;
+    ctx.save();
+    ctx.strokeStyle = hasBoss ? 'rgba(255, 49, 88, 0.05)' : 'rgba(53, 228, 255, 0.045)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let x = px; x < w; x += 160) {
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, h);
+    }
+    for (let y = py; y < h; y += 160) {
+      ctx.moveTo(0, y);
+      ctx.lineTo(w, y);
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  private drawFloorFlashes(ctx: CanvasRenderingContext2D, sim: GameSimulation): void {
+    for (const fl of sim.floorFlashes) {
+      if (!this.isInView(fl.x, fl.y, fl.radius)) continue;
+      const alpha = (fl.life / fl.maxLife) * 0.26;
+      ctx.save();
+      const grad = ctx.createRadialGradient(fl.x, fl.y, 4, fl.x, fl.y, fl.radius);
+      grad.addColorStop(0, fl.color);
+      grad.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(fl.x, fl.y, fl.radius, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  private drawPlayerTrail(ctx: CanvasRenderingContext2D, sim: GameSimulation): void {
+    if (sim.playerTrail.length < 2) return;
+    const gfx = sim.getGraphicsSettings();
+    if (gfx.quality === 'low') return;
+    const baseR = sim.player.radius * sim.getPlayerVisualScale() * 0.55;
+    for (const pt of sim.playerTrail) {
+      const ratio = pt.life / pt.maxLife;
+      ctx.save();
+      ctx.globalAlpha = ratio * 0.28;
+      ctx.fillStyle = '#35E4FF';
+      ctx.beginPath();
+      ctx.arc(pt.x, pt.y, baseR * ratio, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  private drawArenaFloor(ctx: CanvasRenderingContext2D, sim: GameSimulation, hasBoss: boolean): void {
     const biome = sim.getSelectedBiome();
-    // Arena interior biome surface
-    ctx.fillStyle = biome.bgColor;
+    const gfx = sim.getGraphicsSettings();
+    const now = performance.now();
+
+    // Arena interior biome surface (#080E1C base for obsidian)
+    ctx.fillStyle = biome.id === 'obsidian' ? '#080E1C' : biome.bgColor;
     ctx.fillRect(0, 0, ARENA_WIDTH, ARENA_HEIGHT);
 
-    // Subtle biome ambient radial glow
+    // Dalga ilerledikçe ve Boss geldiğinde değişen atmosfer aydınlatması
+    const waveHue = (195 + (sim.wave - 1) * 14) % 360;
+    const centerColor = hasBoss
+      ? 'rgba(255, 49, 88, 0.14)'
+      : biome.id === 'obsidian'
+        ? `hsla(${waveHue}, 90%, 58%, 0.09)`
+        : biome.ambientGlow;
+
     const centerGlow = ctx.createRadialGradient(
       ARENA_WIDTH / 2,
       ARENA_HEIGHT / 2,
       80,
       ARENA_WIDTH / 2,
       ARENA_HEIGHT / 2,
-      700
+      740
     );
-    centerGlow.addColorStop(0, biome.ambientGlow);
+    centerGlow.addColorStop(0, centerColor);
     centerGlow.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = centerGlow;
     ctx.fillRect(0, 0, ARENA_WIDTH, ARENA_HEIGHT);
@@ -188,16 +299,58 @@ export class CanvasRenderer {
     }
     ctx.globalAlpha = 1;
 
-    // Crisp outer arena border
-    ctx.strokeStyle = biome.borderColor;
-    ctx.lineWidth = 3.5;
-    ctx.strokeRect(1.5, 1.5, ARENA_WIDTH - 3, ARENA_HEIGHT - 3);
+    // Hafif hareket eden enerji tarama çizgileri + düşük yoğunluklu zemin parçacıkları
+    if (gfx.quality !== 'low') {
+      const scanX = ((now * 0.045) % ARENA_WIDTH);
+      const scanY = ((now * 0.032) % ARENA_HEIGHT);
+      ctx.save();
+      ctx.strokeStyle = hasBoss ? 'rgba(255, 49, 88, 0.16)' : 'rgba(53, 228, 255, 0.12)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(scanX, 0);
+      ctx.lineTo(scanX, ARENA_HEIGHT);
+      ctx.moveTo(0, scanY);
+      ctx.lineTo(ARENA_WIDTH, scanY);
+      ctx.stroke();
+
+      // Zeminde süzülen düşük yoğunluklu enerji parçacıkları
+      const moteLimit = gfx.quality === 'ultra' ? this.ambientMotes.length : gfx.quality === 'high' ? 28 : 14;
+      ctx.fillStyle = hasBoss ? 'rgba(255, 49, 88, 0.25)' : 'rgba(53, 228, 255, 0.22)';
+      for (let i = 0; i < moteLimit; i++) {
+        const m = this.ambientMotes[i];
+        const mx = (m.x + now * 0.004 * m.speed) % ARENA_WIDTH;
+        const my = (m.y + Math.sin(now * 0.001 + m.phase) * 16 + ARENA_HEIGHT) % ARENA_HEIGHT;
+        if (!this.isInView(mx, my, 20)) continue;
+        ctx.fillRect(mx, my, m.r, m.r);
+      }
+      ctx.restore();
+    }
+
+    // Crisp outer arena border (parlak neon çerçeve)
+    ctx.strokeStyle = hasBoss ? '#FF3158' : biome.borderColor;
+    ctx.lineWidth = 4;
+    ctx.strokeRect(2, 2, ARENA_WIDTH - 4, ARENA_HEIGHT - 4);
   }
 
   private drawPickups(ctx: CanvasRenderingContext2D, sim: GameSimulation): void {
     const t = performance.now() * 0.008;
     const pulse = Math.sin(t) * 0.9;
+    const p = sim.player;
     for (const item of sim.pickups) {
+      if (!this.isInView(item.x, item.y, 40)) continue;
+
+      // Toplanırken oyuncuya doğru yumuşak enerji çekim izi
+      if (item.magnetized) {
+        ctx.save();
+        ctx.strokeStyle = item.kind === 'shard' ? 'rgba(255, 215, 0, 0.35)' : item.kind === 'heal' ? 'rgba(74, 222, 128, 0.35)' : 'rgba(53, 228, 255, 0.35)';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(item.x, item.y);
+        ctx.lineTo(item.x + (p.x - item.x) * 0.28, item.y + (p.y - item.y) * 0.28);
+        ctx.stroke();
+        ctx.restore();
+      }
+
       ctx.save();
       ctx.translate(item.x, item.y);
 
@@ -318,7 +471,10 @@ export class CanvasRenderer {
   }
 
   private drawEnemies(ctx: CanvasRenderingContext2D, sim: GameSimulation): void {
+    const gfx = sim.getGraphicsSettings();
+    const now = performance.now();
     for (const e of sim.enemies) {
+      if (!this.isInView(e.x, e.y, e.radius + 45)) continue;
       ctx.save();
       ctx.translate(e.x, e.y);
 
@@ -332,14 +488,30 @@ export class CanvasRenderer {
               : e.slowTimer > 0
                 ? '#a5f3fc'
                 : e.color;
-      // Neon dış parlama halesi (düşmanları zeminden keskin ayırır)
-      ctx.save();
-      ctx.globalAlpha = e.isBoss ? 0.34 : 0.2;
-      ctx.fillStyle = fill;
-      ctx.beginPath();
-      ctx.arc(0, 0, e.radius * (e.isBoss ? 1.45 : 1.35), 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
+
+      // Neon dış parlama halesi (Neon Parlama ayarına bağlı)
+      if (gfx.neonGlow && gfx.quality !== 'low') {
+        ctx.save();
+        ctx.globalAlpha = e.isBoss ? 0.34 : 0.2;
+        ctx.fillStyle = fill;
+        ctx.beginPath();
+        ctx.arc(0, 0, e.radius * (e.isBoss ? 1.48 : 1.35), 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Elit ve Boss için dönen dış enerji halkaları
+      if (e.isElite || e.isBoss) {
+        ctx.save();
+        ctx.rotate(now * (e.isBoss ? 0.0018 : 0.003));
+        ctx.strokeStyle = e.isBoss ? ((e.bossPhase ?? 1) >= 2 ? '#FFD700' : e.color) : '#FFD700';
+        ctx.lineWidth = e.isBoss ? 2.6 : 1.8;
+        ctx.setLineDash(e.isBoss ? [12, 8] : [6, 6]);
+        ctx.beginPath();
+        ctx.arc(0, 0, e.radius + (e.isBoss ? 13 : 7), 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
 
       ctx.fillStyle = fill;
       ctx.strokeStyle =
@@ -573,24 +745,48 @@ export class CanvasRenderer {
     ctx.save();
     ctx.translate(p.x, p.y);
 
-    // Dark Guardian Özel Kalkan Halesi
+    // Dark Guardian Yarı Saydam Geodezik Enerji Kubbesi
     if (sim.darkShieldTimer > 0) {
       const sp = 0.65 + Math.sin(performance.now() * 0.015) * 0.35;
-      ctx.strokeStyle = `rgba(192, 132, 252, ${sp})`;
-      ctx.fillStyle = 'rgba(168, 85, 247, 0.16)';
-      ctx.lineWidth = 3.5;
+      ctx.save();
+      ctx.rotate(performance.now() * 0.0018);
+      ctx.strokeStyle = `rgba(179, 75, 250, ${sp})`;
+      ctx.fillStyle = 'rgba(179, 75, 250, 0.16)';
+      ctx.lineWidth = 3;
       ctx.beginPath();
-      ctx.arc(0, 0, r + 15, 0, Math.PI * 2);
+      for (let k = 0; k < 6; k++) {
+        const a = (k * Math.PI) / 3;
+        const hx = Math.cos(a) * (r + 16);
+        const hy = Math.sin(a) * (r + 16);
+        if (k === 0) ctx.moveTo(hx, hy);
+        else ctx.lineTo(hx, hy);
+      }
+      ctx.closePath();
       ctx.fill();
       ctx.stroke();
+      ctx.restore();
     }
 
-    // Seviye ilerledikçe görsel güçlenme auraları (Seviye 3+, 6+, 10+ & Evrim)
-    const now = performance.now() * 0.002;
+    // Fütüristik çevresel dönen enerji parçacıkları (seviye ilerledikçe artar: 2 -> 6)
+    const now = performance.now() * 0.0024;
+    const shardCount = Math.min(6, 2 + Math.floor(sim.level / 3));
+    ctx.save();
+    ctx.fillStyle = sim.weaponEvolution !== 'none' ? '#FFD700' : '#35E4FF';
+    for (let k = 0; k < shardCount; k++) {
+      const a = now + (k * Math.PI * 2) / shardCount;
+      const ox = Math.cos(a) * (r + 11);
+      const oy = Math.sin(a) * (r + 11);
+      ctx.beginPath();
+      ctx.arc(ox, oy, 2.6, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+
+    // Seviye ilerledikçe görsel güçlenme auraları (Seviye 3+, 6+, Evrim)
     if (sim.level >= 3) {
       ctx.save();
-      ctx.rotate(now);
-      ctx.strokeStyle = sim.weaponEvolution !== 'none' ? 'rgba(250, 204, 21, 0.65)' : 'rgba(56, 189, 248, 0.45)';
+      ctx.rotate(now * 0.85);
+      ctx.strokeStyle = sim.weaponEvolution !== 'none' ? 'rgba(255, 215, 0, 0.7)' : 'rgba(53, 228, 255, 0.48)';
       ctx.lineWidth = sim.level >= 8 ? 2.4 : 1.6;
       ctx.setLineDash([8, 8]);
       ctx.beginPath();
@@ -600,15 +796,31 @@ export class CanvasRenderer {
     }
     if (sim.level >= 6) {
       ctx.save();
-      ctx.rotate(-now * 1.3);
-      ctx.strokeStyle = 'rgba(192, 132, 252, 0.48)';
+      ctx.rotate(-now * 1.2);
+      ctx.strokeStyle = 'rgba(179, 75, 250, 0.52)';
       ctx.lineWidth = 1.8;
       ctx.setLineDash([5, 12]);
       ctx.beginPath();
-      ctx.arc(0, 0, r + 15, 0, Math.PI * 2);
+      ctx.arc(0, 0, r + 16, 0, Math.PI * 2);
       ctx.stroke();
       ctx.restore();
     }
+
+    // Dış geometrik savaş makinesi kanatçıkları (Nova Drift ilhamlı siluet)
+    ctx.save();
+    ctx.rotate(p.aimAngle);
+    ctx.fillStyle = 'rgba(53, 228, 255, 0.22)';
+    ctx.strokeStyle = '#35E4FF';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(r + 8, 0);
+    ctx.lineTo(-r * 0.65, -r * 0.95);
+    ctx.lineTo(-r * 0.35, 0);
+    ctx.lineTo(-r * 0.65, r * 0.95);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
 
     // Invulnerability ring
     if (p.invulnTimer > 0) {
@@ -1015,11 +1227,28 @@ export class CanvasRenderer {
 
   private drawParticles(ctx: CanvasRenderingContext2D, sim: GameSimulation): void {
     for (const pt of sim.particles) {
+      if (!this.isInView(pt.x, pt.y, 24)) continue;
       const alpha = Math.max(0, pt.life / pt.maxLife);
       ctx.save();
       ctx.globalAlpha = alpha;
+      ctx.translate(pt.x, pt.y);
       ctx.fillStyle = pt.color;
-      ctx.fillRect(pt.x - pt.size / 2, pt.y - pt.size / 2, pt.size, pt.size);
+      if (pt.shape === 'shard') {
+        // Geometry Wars tarzı geometrik parçalanma üçgeni
+        ctx.rotate(pt.angle ?? 0);
+        const s = pt.size;
+        ctx.beginPath();
+        ctx.moveTo(s, 0);
+        ctx.lineTo(-s * 0.7, -s * 0.55);
+        ctx.lineTo(-s * 0.7, s * 0.55);
+        ctx.closePath();
+        ctx.fill();
+      } else if (pt.shape === 'spark') {
+        ctx.rotate(Math.atan2(pt.vy, pt.vx));
+        ctx.fillRect(-pt.size * 1.4, -pt.size * 0.35, pt.size * 2.8, pt.size * 0.7);
+      } else {
+        ctx.fillRect(-pt.size / 2, -pt.size / 2, pt.size, pt.size);
+      }
       ctx.restore();
     }
   }

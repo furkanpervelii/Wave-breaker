@@ -14,6 +14,9 @@ export interface Vec2 {
   y: number;
 }
 
+export type GraphicsQuality = 'low' | 'medium' | 'high' | 'ultra';
+export type ParticleDensity = 'low' | 'medium' | 'high';
+
 export interface Settings {
   audioEnabled: boolean;
   screenShake: boolean;
@@ -21,6 +24,9 @@ export interface Settings {
   mouseMove: boolean;
   virtualJoystick: boolean;
   autoPickUpgrades: boolean;
+  graphicsQuality: GraphicsQuality;
+  neonGlow: boolean;
+  particleDensity: ParticleDensity;
 }
 
 export interface ArmoryUpgradeDef {
@@ -352,6 +358,18 @@ export interface Particle {
   maxLife: number;
   size: number;
   color: string;
+  shape?: 'square' | 'shard' | 'spark';
+  angle?: number;
+  spin?: number;
+}
+
+export interface FloorFlash {
+  x: number;
+  y: number;
+  radius: number;
+  color: string;
+  life: number;
+  maxLife: number;
 }
 
 export interface Afterimage {
