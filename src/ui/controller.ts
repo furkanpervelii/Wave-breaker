@@ -2,6 +2,13 @@ import { SYNERGY_BONUSES } from '../data/cards';
 import { BIOMES, SEASONAL_REWARDS } from '../data/content';
 import { ALL_SKINS_VIP_PRODUCT, getSkinById, REMOVE_ADS_PRODUCT, SKINS } from '../data/cosmetics';
 import { I18N, isValidLanguage } from '../data/i18n';
+import {
+  localizeArmoryUpgrade,
+  localizeCard,
+  localizeEffectText,
+  localizeLoadout,
+  localizeQuest,
+} from '../data/i18nData';
 import { ARMORY_UPGRADES, getArmoryUpgradeCost, LOADOUTS } from '../data/loadouts';
 import {
   ACHIEVEMENTS,
@@ -52,13 +59,14 @@ function formatNum(n: number): string {
   return Math.floor(n).toLocaleString('tr-TR');
 }
 
-function getLeagueInfo(points: number): { name: string; color: string } {
-  if (points >= 2500) return { name: 'Efsane', color: '#fbbf24' };
-  if (points >= 1800) return { name: 'Elmas', color: '#38bdf8' };
-  if (points >= 1200) return { name: 'Platin', color: '#2dd4bf' };
-  if (points >= 700) return { name: 'Altın', color: '#facc15' };
-  if (points >= 300) return { name: 'Gümüş', color: '#cbd5e1' };
-  return { name: 'Bronz', color: '#fb923c' };
+function getLeagueInfo(points: number, lang: SaveData['language'] = 'tr'): { name: string; color: string } {
+  const lg = I18N[lang ?? 'tr'].leagues;
+  if (points >= 2500) return { name: lg.legend, color: '#fbbf24' };
+  if (points >= 1800) return { name: lg.diamond, color: '#38bdf8' };
+  if (points >= 1200) return { name: lg.platinum, color: '#2dd4bf' };
+  if (points >= 700) return { name: lg.gold, color: '#facc15' };
+  if (points >= 300) return { name: lg.silver, color: '#cbd5e1' };
+  return { name: lg.bronze, color: '#fb923c' };
 }
 
 export class UIController {
@@ -219,17 +227,17 @@ export class UIController {
     }
 
     // Sinerji rozetlerini yalnızca değiştiğinde güncelle (60 FPS DOM optimizasyonu)
-    const synKey = `${snap.synergyCounts.kinetic}|${snap.synergyCounts.shock}|${snap.synergyCounts.heavy}`;
+    const synKey = `${this.save.language}|${snap.synergyCounts.kinetic}|${snap.synergyCounts.shock}|${snap.synergyCounts.heavy}`;
     if (synKey !== this.lastSynergyKey) {
       this.lastSynergyKey = synKey;
       const tags: SynergyTag[] = ['kinetic', 'shock', 'heavy'];
       this.hudSynergies.innerHTML = tags
-        .filter((t) => snap.synergyCounts[t] > 0)
-        .map((t) => {
-          const def = SYNERGY_BONUSES[t];
-          const c = snap.synergyCounts[t];
+        .filter((tTag) => snap.synergyCounts[tTag] > 0)
+        .map((tTag) => {
+          const def = SYNERGY_BONUSES[tTag];
+          const c = snap.synergyCounts[tTag];
           const tier = c >= 4 ? 'tier-4' : c >= 2 ? 'tier-2' : '';
-          return `<span class="synergy-chip ${tier}" style="--syn-color:${def.color}">${def.name} <strong>${c}</strong></span>`;
+          return `<span class="synergy-chip ${tier}" style="--syn-color:${def.color}">${t.synergies[tTag]} <strong>${c}</strong></span>`;
         })
         .join('');
     }
@@ -263,7 +271,9 @@ export class UIController {
     level: number,
     synergyCounts: Record<SynergyTag, number>
   ): void {
-    document.getElementById('levelup-title')!.textContent = `SEVİYE ${level} — BİR YÜKSELTME SEÇ`;
+    const lang = this.save.language ?? 'tr';
+    const t = I18N[lang];
+    document.getElementById('levelup-title')!.textContent = `${t.hudLevel} ${level} — ${t.levelUpTitle}`;
     document.getElementById('reroll-count')!.textContent = String(rerollsLeft);
     const rerollBtn = document.getElementById('btn-reroll') as HTMLButtonElement;
     rerollBtn.disabled = rerollsLeft <= 0;
@@ -272,28 +282,29 @@ export class UIController {
     const synEl = document.getElementById('levelup-synergies')!;
     const tags: SynergyTag[] = ['kinetic', 'shock', 'heavy'];
     synEl.innerHTML = tags
-      .map((t) => {
-        const def = SYNERGY_BONUSES[t];
-        const c = synergyCounts[t];
-        const nextGoal = c >= 4 ? 'MAKS' : c >= 2 ? '4' : '2';
-        return `<span class="synergy-chip ${c >= 4 ? 'tier-4' : c >= 2 ? 'tier-2' : ''}" style="--syn-color:${def.color}" title="2 parça: ${def.tier2Desc} | 4 parça: ${def.tier4Desc}">${def.name}: <strong>${c}/${nextGoal}</strong></span>`;
+      .map((tag) => {
+        const def = SYNERGY_BONUSES[tag];
+        const c = synergyCounts[tag];
+        const nextGoal = c >= 4 ? t.maxLabel : c >= 2 ? '4' : '2';
+        return `<span class="synergy-chip ${c >= 4 ? 'tier-4' : c >= 2 ? 'tier-2' : ''}" style="--syn-color:${def.color}">${t.synergies[tag]}: <strong>${c}/${nextGoal}</strong></span>`;
       })
       .join('');
 
     const rarityNames: Record<string, string> = {
-      common: 'SIRADAN',
-      rare: 'NADİR',
-      epic: 'DESTANSI',
+      common: t.rarityCommon,
+      rare: t.rarityRare,
+      epic: t.rarityEpic,
     };
 
     const container = document.getElementById('card-choices')!;
     container.innerHTML = '';
     cards.forEach((card, idx) => {
+      const lc = localizeCard(card, lang);
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = `upgrade-card rarity-${card.rarity}`;
       const tagsHtml = card.tags
-        .map((t) => `<span class="tag-badge" style="color:${SYNERGY_BONUSES[t].color}">${SYNERGY_BONUSES[t].name.toUpperCase()}</span>`)
+        .map((tag) => `<span class="tag-badge" style="color:${SYNERGY_BONUSES[tag].color}">${t.synergies[tag].toUpperCase()}</span>`)
         .join('');
 
       btn.innerHTML = `
@@ -302,9 +313,9 @@ export class UIController {
           <span class="keycap">${idx + 1}</span>
         </div>
         <div class="card-icon">${card.icon}</div>
-        <div class="card-name">${card.name}</div>
+        <div class="card-name">${lc.name}</div>
         <div class="card-tags">${tagsHtml}</div>
-        <p class="card-desc">${card.description}</p>
+        <p class="card-desc">${lc.description}</p>
       `;
       btn.addEventListener('click', () => this.actions.onChooseCard(idx));
       container.appendChild(btn);
@@ -312,16 +323,19 @@ export class UIController {
   }
 
   public showPauseBuild(pickedCards: Map<string, number>, allCards: UpgradeCardDef[]): void {
+    const lang = this.save.language ?? 'tr';
+    const t = I18N[lang];
     const container = document.getElementById('pause-build-list')!;
     if (pickedCards.size === 0) {
-      container.innerHTML = '<span class="muted-text">Bu koşuda henüz yükseltme seçilmedi.</span>';
+      container.innerHTML = `<span class="muted-text">${t.noUpgradesYet}</span>`;
       return;
     }
     const pills: string[] = [];
     for (const [id, count] of pickedCards.entries()) {
       const def = allCards.find((c) => c.id === id);
       if (def) {
-        pills.push(`<span class="build-pill rarity-border-${def.rarity}">${def.icon} ${def.name}${count > 1 ? ` ×${count}` : ''}</span>`);
+        const lc = localizeCard(def, lang);
+        pills.push(`<span class="build-pill rarity-border-${def.rarity}">${def.icon} ${lc.name}${count > 1 ? ` ×${count}` : ''}</span>`);
       }
     }
     container.innerHTML = pills.join('');
@@ -379,20 +393,15 @@ export class UIController {
     persistSaveData(this.save);
     this.actions.onSaveChanged(this.save);
 
+    const lang = this.save.language ?? 'tr';
+    const t = I18N[lang];
     document.getElementById('gameover-kicker')!.textContent = isRanked
-      ? `RANKED SIRALAMA: #${this.lastRankedRank || '-'} (+${cupDelta} 🏆)`
-      : summary.victory
-        ? 'ZAFER'
-        : 'KOŞU TAMAMLANDI';
+      ? `RANKED #${this.lastRankedRank || '-'} (+${cupDelta} 🏆)`
+      : t.gameoverKicker;
     document.getElementById('gameover-title')!.textContent =
-      isRanked && this.lastRankedRank === 1
-        ? '👑 RANKED LİDERİ!'
-        : summary.victory
-          ? 'ARENA FETHEDİLDİ'
-          : 'DALGA KIRICI DÜŞTÜ';
+      isRanked && this.lastRankedRank === 1 ? '👑 #1 RANKED!' : t.gameoverTitle;
     const causeEl = document.getElementById('gameover-death-cause')!;
     if (!summary.victory && summary.deathCause) {
-      const t = I18N[this.save.language ?? 'tr'];
       causeEl.textContent = `${t.deathCausePrefix} ${summary.deathCause}`;
       causeEl.classList.remove('hidden');
     } else {
@@ -416,21 +425,23 @@ export class UIController {
 
     const buildEl = document.getElementById('summary-build')!;
     if (summary.pickedCards.length === 0) {
-      buildEl.innerHTML = '<span class="muted-text">Bu koşuda yükseltme alınmadı.</span>';
+      buildEl.innerHTML = `<span class="muted-text">${t.noUpgradesYet}</span>`;
     } else {
       buildEl.innerHTML = summary.pickedCards
-        .map(
-          ({ card, count }) =>
-            `<span class="build-pill rarity-border-${card.rarity}">${card.icon} ${card.name}${count > 1 ? ` ×${count}` : ''}</span>`
-        )
+        .map(({ card, count }) => {
+          const lc = localizeCard(card, lang);
+          return `<span class="build-pill rarity-border-${card.rarity}">${card.icon} ${lc.name}${count > 1 ? ` ×${count}` : ''}</span>`;
+        })
         .join('');
     }
   }
 
   public renderHub(): void {
+    const lang = this.save.language ?? 'tr';
+    const t = I18N[lang];
     document.getElementById('hub-shards')!.textContent = formatNum(this.save.shards);
     document.getElementById('hub-blue-stones')!.textContent = formatNum(this.save.blueStones);
-    const league = getLeagueInfo(this.save.rankPoints);
+    const league = getLeagueInfo(this.save.rankPoints, lang);
     const leagueNameEl = document.getElementById('hub-league-name')!;
     leagueNameEl.textContent = league.name;
     leagueNameEl.style.color = league.color;
@@ -466,6 +477,7 @@ export class UIController {
       const unlocked = this.save.unlockedLoadouts.includes(loadout.id);
       const selected = this.save.selectedLoadout === loadout.id;
       const syn = SYNERGY_BONUSES[loadout.starterTag];
+      const ll = localizeLoadout(loadout, lang);
 
       const card = document.createElement('button');
       card.type = 'button';
@@ -474,16 +486,16 @@ export class UIController {
         <div class="loadout-head">
           <span class="loadout-dot" style="background:${loadout.color}"></span>
           <div class="loadout-titles">
-            <div class="loadout-name">${loadout.name}</div>
-            <div class="loadout-sub">${loadout.subtitle}</div>
+            <div class="loadout-name">${ll.name}</div>
+            <div class="loadout-sub">${ll.subtitle}</div>
           </div>
           ${
             unlocked
-              ? `<span class="tag-badge" style="color:${syn.color}">${syn.name.toUpperCase()}</span>`
+              ? `<span class="tag-badge" style="color:${syn.color}">${t.synergies[loadout.starterTag].toUpperCase()}</span>`
               : `<span class="lock-badge">◆ ${formatNum(loadout.cost)}</span>`
           }
         </div>
-        <div class="loadout-desc">${loadout.description}</div>
+        <div class="loadout-desc">${ll.description}</div>
       `;
 
       card.addEventListener('click', () => {
@@ -505,8 +517,8 @@ export class UIController {
       toggleBtn.type = 'button';
       toggleBtn.className = 'loadout-expand-btn';
       toggleBtn.textContent = onlyVanguard
-        ? `Diğer donanımları gör (+${LOADOUTS.length - 1} kilitli)`
-        : "Sadece Öncü'yü Göster";
+        ? t.seeOtherLoadouts.replace('{n}', String(LOADOUTS.length - 1))
+        : t.onlyVanguard;
       toggleBtn.addEventListener('click', () => {
         this.showAllLoadouts = !this.showAllLoadouts;
         this.renderHub();
@@ -518,12 +530,21 @@ export class UIController {
   private applyLanguage(): void {
     const lang = this.save.language ?? 'tr';
     const t = I18N[lang];
+    document.documentElement.lang = lang;
+    document.title = `${t.brandTitle} — ${t.brandKicker}`;
     const langSel = document.getElementById('lang-select') as HTMLSelectElement | null;
     if (langSel && langSel.value !== lang) langSel.value = lang;
     const setText = (sel: string, val: string) => {
       const el = document.querySelector(sel);
       if (el) el.textContent = val;
     };
+    const setAllText = (sel: string, val: string) => {
+      document.querySelectorAll(sel).forEach((el) => {
+        el.textContent = val;
+      });
+    };
+
+    // Hub
     setText('#screen-title .brand-kicker', t.brandKicker);
     setText('#screen-title .brand-title', t.brandTitle);
     setText('#screen-title .brand-sub', t.brandSub);
@@ -533,18 +554,27 @@ export class UIController {
     setText('#btn-settings-open', t.settingsBtn);
     setText('#lbl-select-loadout', t.selectLoadout);
     setText('#lbl-biome-title', `🗺️ ${t.biomeTitle}`);
-    setText('#lbl-ultimate-title', `${t.ultimateTitle} (Q)`);
-    setText('#tab-q-daily', t.tabDaily);
-    setText('#tab-q-weekly', t.tabWeekly);
-    setText('#tab-q-ach', t.tabAch);
-    setText('#tab-q-season', t.tabSeason);
-    setText('#screen-quests h2', t.questsTitle);
-    setText('#screen-armory h2', t.armoryTitle);
-    setText('#screen-settings h2', t.settingsTitle);
-    setText('#screen-pause h2', t.pauseTitle);
-    setText('#btn-resume', t.resumeBtn);
-    setText('#btn-quit-run', t.quitBtn);
-    setText('#btn-play-again', t.playAgainBtn);
+    setText('#btn-start-ranked', t.rankedBtn);
+    setText('#btn-show-ranked', t.rankedShort);
+    setAllText('.shard-label', t.shardsLabel);
+    setAllText('.blue-label', t.blueStonesLabel);
+    setAllText('.ad-tag', t.adTag);
+    setText('#hub-ad-banner .ad-copy', t.adHubCopy);
+    setText('#btn-remove-ads-hub', t.removeAdsBtn);
+    setText('#gameover-ad-banner .ad-copy', t.adGameoverCopy);
+    setText('#btn-remove-ads-gameover', t.removeAdsBtn);
+
+    // Hub stats
+    setText('#hub-side-stats .section-title', t.bestRun);
+    const hubStatLabels = document.querySelectorAll('#hub-side-stats .stat-label');
+    if (hubStatLabels.length >= 4) {
+      hubStatLabels[0].textContent = t.bestWave;
+      hubStatLabels[1].textContent = t.bestTime;
+      hubStatLabels[2].textContent = t.bestKills;
+      hubStatLabels[3].textContent = t.totalRuns;
+    }
+
+    // Difficulty & Quests button
     setText('.diff-btn.diff-easy', t.easy);
     setText('.diff-btn.diff-normal', t.normal);
     const hardBtn = document.querySelector('.diff-btn.diff-hard');
@@ -555,6 +585,139 @@ export class UIController {
       questsBtn.childNodes[0].textContent = `${t.questsBtn} `;
       if (!questsBtn.contains(badge)) questsBtn.appendChild(badge);
     }
+
+    // HUD labels
+    const hudTopLabels = document.querySelectorAll('#hud .hud-top .hud-label');
+    if (hudTopLabels.length >= 4) {
+      hudTopLabels[0].textContent = t.hudWave;
+      hudTopLabels[1].textContent = t.hudTime;
+      hudTopLabels[2].textContent = t.hudKills;
+      hudTopLabels[3].textContent = t.hudLevel;
+    }
+    setText('#hud .hp-header .hud-label', t.hudHp);
+    setText('#hud .dash-header .hud-label', t.hudDash);
+    setText('#btn-mobile-dash .mobile-dash-label', t.mobileDash);
+
+    // Help Modal
+    setText('#screen-help h2', t.helpTitle);
+    setText('#btn-help-close', t.closeBtn);
+    setText('#btn-help-done', t.gotItBtn);
+    const helpSpans = document.querySelectorAll('#screen-help .guide-row > span:last-child');
+    helpSpans.forEach((el, idx) => {
+      if (t.helpRows[idx]) el.textContent = t.helpRows[idx];
+    });
+    setText('#screen-help .controls-box .section-title', t.controls);
+    const ctrlRows = document.querySelectorAll('#screen-help .control-row');
+    if (ctrlRows.length >= 3) {
+      ctrlRows[0].innerHTML = `<span class="keycap">WASD</span> / <span class="keycap">↑↓←→</span> <span>${t.ctrlMove}</span>`;
+      ctrlRows[1].innerHTML = `<span class="keycap">SPACE</span> / <span class="keycap">SHIFT</span> <span>${t.ctrlDash}</span>`;
+      ctrlRows[2].innerHTML = `<span class="keycap">ESC</span> <span>${t.ctrlPause}</span> <span class="keycap">M</span> <span>${t.ctrlMute}</span>`;
+    }
+
+    // Settings Modal
+    setText('#screen-settings h2', t.settingsTitle);
+    setText('#btn-settings-close', t.closeBtn);
+    setText('#btn-settings-done', t.saveCloseBtn);
+    const setRows = document.querySelectorAll('#screen-settings .setting-row > span');
+    const setLabels = [
+      t.setAudio,
+      t.setShake,
+      t.setDmgNums,
+      t.setMouseMove,
+      t.setJoystick,
+      t.setAutoPick,
+      t.setNeonGlow,
+      t.setGfxQuality,
+      t.setPartDensity,
+    ];
+    setLabels.forEach((lbl, i) => {
+      if (setRows[i]) setRows[i].textContent = lbl;
+    });
+    if (setRows[9]) {
+      const sensVal = document.getElementById('lbl-joy-sens')?.textContent ?? '1.0x';
+      setRows[9].innerHTML = `${t.setJoySens} (<span id="lbl-joy-sens" class="mono">${sensVal}</span>)`;
+    }
+    const gfxOpts = document.querySelectorAll('#opt-graphics-quality option');
+    if (gfxOpts.length >= 4) {
+      gfxOpts[0].textContent = t.optLowFps;
+      gfxOpts[1].textContent = t.optMed;
+      gfxOpts[2].textContent = t.optHigh;
+      gfxOpts[3].textContent = t.optUltra;
+    }
+    const partOpts = document.querySelectorAll('#opt-particle-density option');
+    if (partOpts.length >= 3) {
+      partOpts[0].textContent = t.optLow;
+      partOpts[1].textContent = t.optMed;
+      partOpts[2].textContent = t.optHigh;
+    }
+
+    // Armory Modal
+    setText('#screen-armory .brand-kicker', t.armoryKicker);
+    setText('#screen-armory h2', t.armoryTitle);
+    setText('#btn-armory-close', t.backBtn);
+    setText('#btn-armory-done', t.doneBtn);
+    setText('#tab-upgrades', t.tabUpgrades);
+    setText('#tab-loadouts', t.tabLoadouts);
+    setText('#tab-store', t.tabStore);
+    setText('#btn-reset-save', t.resetSaveBtn);
+    setText('#btn-restore-purchases', t.restorePurchasesBtn);
+
+    // Quests Modal
+    setText('#screen-quests .brand-kicker', t.questsKicker);
+    setText('#screen-quests h2', t.questsTitle);
+    setText('#btn-quests-close', t.backBtn);
+    setText('#btn-quests-done', t.doneBtn);
+    setText('#tab-q-daily', t.tabDaily);
+    setText('#tab-q-weekly', t.tabWeekly);
+    setText('#tab-q-ach', t.tabAch);
+    setText('#tab-q-season', t.tabSeason);
+    setText('#screen-quests .modal-footer .muted-text', t.questsFooter);
+
+    // Level Up Modal
+    setText('#screen-levelup .brand-kicker', t.levelUpKicker);
+    const rerollBtn = document.getElementById('btn-reroll');
+    if (rerollBtn) {
+      const cnt = document.getElementById('reroll-count')?.textContent ?? '2';
+      rerollBtn.innerHTML = `${t.rerollBtn} (<span id="reroll-count" class="mono">${cnt}</span>)`;
+    }
+    setText('#screen-levelup .hint-text', t.levelUpHint);
+
+    // Pause Modal
+    setText('#screen-pause h2', t.pauseTitle);
+    setText('#btn-resume', t.resumeBtn);
+    setText('#btn-pause-settings', t.settingsBtn);
+    setText('#btn-quit-run', t.quitBtn);
+
+    // Game Over Modal
+    setText('#btn-summary-hub', t.mainHubBtn);
+    setText('#btn-summary-armory', t.armoryBtn);
+    setText('#btn-play-again', t.playAgainBtn);
+    setText('#screen-gameover .section-title', t.buildSummary);
+    const goStatLabels = document.querySelectorAll('#screen-gameover .stat-label');
+    const goKeys = [
+      t.statWave,
+      t.statTime,
+      t.statKills,
+      t.statLevel,
+      t.statDamage,
+      t.statCrits,
+      t.statCombo,
+      t.statBosses,
+    ];
+    goKeys.forEach((lbl, i) => {
+      if (goStatLabels[i]) goStatLabels[i].textContent = lbl;
+    });
+
+    // Ad Modal
+    setText('#screen-ad .ad-modal-badge', t.adModalBadge);
+    setText('#ad-modal-title', t.adModalTitle);
+    setText('#ad-modal-desc', t.adModalDesc);
+    setText('#btn-ad-cancel', t.cancelBtn);
+
+    // RTL support for Arabic on cards/modals without breaking canvas/joystick
+    document.querySelectorAll('.hub-card, .modal-card').forEach((el) => {
+      (el as HTMLElement).dir = lang === 'ar' ? 'rtl' : 'ltr';
+    });
   }
 
   private animateCounter(el: HTMLElement, target: number): void {
@@ -629,25 +792,37 @@ export class UIController {
     const infoEl = document.getElementById('quests-period-info')!;
     const listEl = document.getElementById('quests-list')!;
 
+    const lang = this.save.language ?? 'tr';
+    const t = I18N[lang];
+
     if (this.activeQuestTab === 'season') {
-      const lang = this.save.language ?? 'tr';
-      const league = getLeagueInfo(this.save.rankPoints);
-      infoEl.innerHTML = `<span>🏆 Sezon 1 · Lig: <strong style="color:${league.color}">${league.name}</strong></span><span>Kupa Puanı: <strong>${formatNum(this.save.rankPoints)}</strong></span>`;
+      const league = getLeagueInfo(this.save.rankPoints, lang);
+      infoEl.innerHTML = `<span>${t.seasonLeagueLabel}: <strong style="color:${league.color}">${league.name}</strong></span><span>${t.trophyPointsLabel}: <strong>${formatNum(this.save.rankPoints)}</strong></span>`;
       listEl.innerHTML = '';
       for (const sr of SEASONAL_REWARDS) {
         const progress = Math.min(sr.pointsRequired, this.save.rankPoints);
         const pct = Math.min(100, Math.round((progress / sr.pointsRequired) * 100));
         const claimed = this.save.quests.claimedSeasonRewards.includes(sr.id);
         const ready = !claimed && this.save.rankPoints >= sr.pointsRequired;
+        const leagueLabel =
+          sr.id.includes('silver')
+            ? t.leagues.silver
+            : sr.id.includes('gold')
+              ? t.leagues.gold
+              : sr.id.includes('plat')
+                ? t.leagues.platinum
+                : sr.id.includes('diamond')
+                  ? t.leagues.diamond
+                  : t.leagues.legend;
         const card = document.createElement('div');
         card.className = `quest-card ${ready ? 'quest-ready' : claimed ? 'quest-claimed' : ''}`;
         card.innerHTML = `
           <div class="quest-main">
             <div class="quest-head">
-              <span class="quest-title" style="color:${sr.color}">🏆 ${lang === 'en' ? sr.leagueEn : sr.leagueTr}</span>
+              <span class="quest-title" style="color:${sr.color}">🏆 ${leagueLabel}</span>
               <span class="mono quest-progress-text">${formatNum(progress)} / ${formatNum(sr.pointsRequired)} 🏆</span>
             </div>
-            <div class="quest-desc">${lang === 'en' ? 'Reach this Ranked tier in Season 1 to claim seasonal loot.' : 'Sezon 1\'de bu Ranked ligine ulaş ve sezon ödülünü al.'}</div>
+            <div class="quest-desc">${t.seasonReachDesc}</div>
             <div class="quest-bar-track"><div class="quest-bar-fill" style="width:${pct}%"></div></div>
             <div class="quest-rewards">
               <span class="quest-reward-pill">+${formatNum(sr.rewardShards)} ◆</span>
@@ -657,8 +832,8 @@ export class UIController {
           <div class="quest-action">
             ${
               claimed
-                ? '<span class="quest-done-tag">ALINDI ✔</span>'
-                : `<button type="button" class="quest-claim-btn" ${ready ? '' : 'disabled'}>${ready ? 'ÖDÜLÜ AL' : `%${pct}`}</button>`
+                ? `<span class="quest-done-tag">${t.claimedLabel}</span>`
+                : `<button type="button" class="quest-claim-btn" ${ready ? '' : 'disabled'}>${ready ? t.claimReward : `${pct}%`}</button>`
             }
           </div>
         `;
@@ -684,44 +859,45 @@ export class UIController {
     if (this.activeQuestTab === 'daily') {
       defs = DAILY_QUESTS;
       claimedList = this.save.quests.claimedDaily;
-      infoEl.innerHTML = `<span>📅 Tarih: <strong>${this.save.quests.dailyDate}</strong></span><span>Bugün Yok Edilen: <strong>${formatNum(this.save.quests.dailyStats.kills)}</strong></span><span>Bugün Boss: <strong>${this.save.quests.dailyStats.bossesKilled}</strong></span>`;
+      infoEl.innerHTML = `<span>${t.dateLabel}: <strong>${this.save.quests.dailyDate}</strong></span><span>${t.todayKillsLabel}: <strong>${formatNum(this.save.quests.dailyStats.kills)}</strong></span><span>${t.todayBossLabel}: <strong>${this.save.quests.dailyStats.bossesKilled}</strong></span>`;
     } else if (this.activeQuestTab === 'weekly') {
       defs = WEEKLY_CHALLENGES;
       claimedList = this.save.quests.claimedWeekly;
-      infoEl.innerHTML = `<span>🔥 Hafta: <strong>${this.save.quests.weeklyKey}</strong></span><span>Haftalık Yok Edilen: <strong>${formatNum(this.save.quests.weeklyStats.kills)}</strong></span><span>Haftalık Boss: <strong>${this.save.quests.weeklyStats.bossesKilled}</strong></span>`;
+      infoEl.innerHTML = `<span>${t.weekLabel}: <strong>${this.save.quests.weeklyKey}</strong></span><span>${t.weeklyKillsLabel}: <strong>${formatNum(this.save.quests.weeklyStats.kills)}</strong></span><span>${t.weeklyBossLabel}: <strong>${this.save.quests.weeklyStats.bossesKilled}</strong></span>`;
     } else {
       defs = ACHIEVEMENTS;
       claimedList = this.save.quests.claimedAchievements;
-      infoEl.innerHTML = `<span>🏅 Açılan: <strong>${claimedList.length}/${defs.length}</strong></span><span>Toplam Yok Edilen: <strong>${formatNum(this.save.quests.lifetime.totalKills)}</strong></span><span>Toplam Boss: <strong>${this.save.quests.lifetime.totalBossesKilled}</strong></span>`;
+      infoEl.innerHTML = `<span>${t.unlockedCountLabel}: <strong>${claimedList.length}/${defs.length}</strong></span><span>${t.totalKillsLabel}: <strong>${formatNum(this.save.quests.lifetime.totalKills)}</strong></span><span>${t.totalBossLabel}: <strong>${this.save.quests.lifetime.totalBossesKilled}</strong></span>`;
     }
 
     listEl.innerHTML = '';
     for (const q of defs) {
+      const lq = localizeQuest(q, lang);
       const progress = Math.min(q.target, q.getProgress(this.save));
       const pct = Math.min(100, Math.round((progress / Math.max(1, q.target)) * 100));
       const claimed = claimedList.includes(q.id);
       const ready = !claimed && progress >= q.target;
 
       const rewardParts = [`+${formatNum(q.rewardShards)} ◆`, `+${formatNum(q.rewardBlueStones)} 💠`];
-      if (q.rewardSkinLabel) rewardParts.push(`🎁 ${q.rewardSkinLabel}`);
+      if (lq.skinLabel) rewardParts.push(`🎁 ${lq.skinLabel}`);
 
       const card = document.createElement('div');
       card.className = `quest-card ${ready ? 'quest-ready' : claimed ? 'quest-claimed' : ''}`;
       card.innerHTML = `
         <div class="quest-main">
           <div class="quest-head">
-            <span class="quest-title">${q.title}</span>
+            <span class="quest-title">${lq.title}</span>
             <span class="mono quest-progress-text">${formatNum(progress)} / ${formatNum(q.target)}</span>
           </div>
-          <div class="quest-desc">${q.description}</div>
+          <div class="quest-desc">${lq.description}</div>
           <div class="quest-bar-track"><div class="quest-bar-fill" style="width:${pct}%"></div></div>
           <div class="quest-rewards">${rewardParts.map((r) => `<span class="quest-reward-pill">${r}</span>`).join('')}</div>
         </div>
         <div class="quest-action">
           ${
             claimed
-              ? '<span class="quest-done-tag">ALINDI ✔</span>'
-              : `<button type="button" class="quest-claim-btn" ${ready ? '' : 'disabled'}>${ready ? 'ÖDÜLÜ AL' : `%${pct}`}</button>`
+              ? `<span class="quest-done-tag">${t.claimedLabel}</span>`
+              : `<button type="button" class="quest-claim-btn" ${ready ? '' : 'disabled'}>${ready ? t.claimReward : `${pct}%`}</button>`
           }
         </div>
       `;
@@ -804,12 +980,14 @@ export class UIController {
       (cosmic ? 3 : 1) *
       (eternal ? 5 : 1)
     ).toFixed(2);
+    const lang = this.save.language ?? 'tr';
+    const t = I18N[lang];
     summaryBar.innerHTML = `
-      <span>Geliştirme: <strong>${totalRanks}/${maxRanks}</strong></span>
-      <span>Can: <strong>+${bonusHp}</strong></span>
-      <span>Hasar: <strong>+%${dmgPct}</strong></span>
-      <span>Kristal: <strong>${shardMult}x</strong></span>
-      <span>Donanım: <strong>${this.save.unlockedLoadouts.length}/${LOADOUTS.length}</strong></span>
+      <span>${t.sumUpgrades}: <strong>${totalRanks}/${maxRanks}</strong></span>
+      <span>${t.sumHp}: <strong>+${bonusHp}</strong></span>
+      <span>${t.sumDmg}: <strong>+${dmgPct}%</strong></span>
+      <span>${t.sumShards}: <strong>${shardMult}x</strong></span>
+      <span>${t.sumLoadouts}: <strong>${this.save.unlockedLoadouts.length}/${LOADOUTS.length}</strong></span>
     `;
     const upgGrid = document.getElementById('armory-upgrades-grid')!;
     const loadGrid = document.getElementById('armory-loadouts-grid')!;
@@ -828,6 +1006,7 @@ export class UIController {
     // Permanent perks
     upgGrid.innerHTML = '';
     for (const def of ARMORY_UPGRADES) {
+      const lu = localizeArmoryUpgrade(def, lang);
       const lvl = this.save.armoryLevels[def.id] ?? 0;
       const maxed = lvl >= def.maxLevel;
       const cost = getArmoryUpgradeCost(def, lvl);
@@ -835,22 +1014,24 @@ export class UIController {
 
       const el = document.createElement('div');
       const tierClass = def.tier === 'legendary' ? ' armory-legendary' : def.tier === 'master' ? ' armory-master' : '';
+      const curEff = localizeEffectText(def.effectLabel(lvl), lang);
+      const nextEff = localizeEffectText(def.effectLabel(lvl + 1), lang);
       const effectText = maxed
-        ? `MAKS · ${def.effectLabel(lvl)}`
+        ? `${t.maxLabel} · ${curEff}`
         : lvl === 0
-          ? `Sonraki: ${def.effectLabel(1)}`
-          : `${def.effectLabel(lvl)} → ${def.effectLabel(lvl + 1)}`;
+          ? `${t.nextLabel}: ${localizeEffectText(def.effectLabel(1), lang)}`
+          : `${curEff} → ${nextEff}`;
       el.className = `armory-item${tierClass}`;
       el.innerHTML = `
         <div class="armory-item-head">
-          <div class="armory-item-name">${def.name}</div>
+          <div class="armory-item-name">${lu.name}</div>
           <span class="mono armory-lvl">${lvl}/${def.maxLevel}</span>
         </div>
-        <div class="armory-item-desc">${def.description}</div>
+        <div class="armory-item-desc">${lu.description}</div>
         <div class="armory-item-foot">
           <span class="armory-effect">${effectText}</span>
           <button type="button" class="buy-btn" ${canAfford ? '' : 'disabled'}>
-            ${maxed ? 'MAKS.' : `◆ ${formatNum(cost)}`}
+            ${maxed ? t.maxLabel : `◆ ${formatNum(cost)}`}
           </button>
         </div>
       `;
@@ -863,6 +1044,7 @@ export class UIController {
     // Unlock loadouts
     loadGrid.innerHTML = '';
     for (const loadout of LOADOUTS) {
+      const ll = localizeLoadout(loadout, lang);
       const unlocked = this.save.unlockedLoadouts.includes(loadout.id);
       const canAfford = !unlocked && this.save.shards >= loadout.cost;
 
@@ -871,14 +1053,14 @@ export class UIController {
       el.className = `armory-item${tierCls}`;
       el.innerHTML = `
         <div class="armory-item-head">
-          <div class="armory-item-name" style="color:${loadout.color}">${loadout.name}</div>
-          <span class="muted-text">${loadout.subtitle}</span>
+          <div class="armory-item-name" style="color:${loadout.color}">${ll.name}</div>
+          <span class="muted-text">${ll.subtitle}</span>
         </div>
-        <div class="armory-item-desc">${loadout.description}</div>
+        <div class="armory-item-desc">${ll.description}</div>
         <div class="armory-item-foot">
-          <span class="armory-effect">CAN ${loadout.stats.maxHp} · HASAR ${loadout.stats.damage}</span>
+          <span class="armory-effect">${t.sumHp} ${loadout.stats.maxHp} · ${t.sumDmg} ${loadout.stats.damage}</span>
           <button type="button" class="buy-btn" ${unlocked || !canAfford ? 'disabled' : ''}>
-            ${unlocked ? 'AÇIK' : `◆ ${formatNum(loadout.cost)}`}
+            ${unlocked ? t.unlockedLabel : `◆ ${formatNum(loadout.cost)}`}
           </button>
         </div>
       `;
@@ -893,6 +1075,8 @@ export class UIController {
   }
 
   private renderStore(): void {
+    const lang = this.save.language ?? 'tr';
+    const t = I18N[lang];
     const topRow = document.getElementById('store-monetization-row')!;
     const adsRemoved = this.save.adsRemoved;
     const allSkinsOwned = this.save.ownedSkins.length >= SKINS.length;
@@ -900,42 +1084,42 @@ export class UIController {
     topRow.innerHTML = `
       <div class="store-offer ${allSkinsOwned ? 'offer-owned' : 'offer-vip'}">
         <div class="armory-item-head">
-          <div class="armory-item-name" style="color:#fde047">${ALL_SKINS_VIP_PRODUCT.name}</div>
-          <span class="tag-badge" style="color:${allSkinsOwned ? '#4ade80' : '#fde047'}">${allSkinsOwned ? 'TÜMÜ AÇIK ✔' : ALL_SKINS_VIP_PRODUCT.priceTry}</span>
+          <div class="armory-item-name" style="color:#fde047">${t.vipAllTitle}</div>
+          <span class="tag-badge" style="color:${allSkinsOwned ? '#4ade80' : '#fde047'}">${allSkinsOwned ? t.allUnlockedLabel : ALL_SKINS_VIP_PRODUCT.priceTry}</span>
         </div>
-        <div class="armory-item-desc">${ALL_SKINS_VIP_PRODUCT.description}</div>
+        <div class="armory-item-desc">${t.vipAllDesc}</div>
         <div class="armory-item-foot">
-          <span class="armory-effect">${allSkinsOwned ? `${SKINS.length}/${SKINS.length} kostüm açık` : `${SKINS.length} kostüm + Reklamsız VIP`}</span>
+          <span class="armory-effect">${allSkinsOwned ? `${SKINS.length}/${SKINS.length}` : `${SKINS.length} ${t.vipCostumesNote}`}</span>
           <button id="btn-buy-ultra-vip" type="button" class="cash-btn" ${allSkinsOwned ? 'disabled' : ''}>
-            ${allSkinsOwned ? 'ULTRA VIP ✔' : `VIP Al · ${ALL_SKINS_VIP_PRODUCT.priceTry}`}
+            ${allSkinsOwned ? 'ULTRA VIP ✔' : `${t.vipBuyBtn} · ${ALL_SKINS_VIP_PRODUCT.priceTry}`}
           </button>
         </div>
       </div>
 
       <div class="store-offer ${adsRemoved ? 'offer-owned' : 'offer-vip'}">
         <div class="armory-item-head">
-          <div class="armory-item-name" style="color:#fbbf24">${REMOVE_ADS_PRODUCT.name}</div>
-          <span class="tag-badge" style="color:${adsRemoved ? '#4ade80' : '#fbbf24'}">${adsRemoved ? 'AKTİF ✔' : REMOVE_ADS_PRODUCT.priceTry}</span>
+          <div class="armory-item-name" style="color:#fbbf24">${t.removeAdsTitle}</div>
+          <span class="tag-badge" style="color:${adsRemoved ? '#4ade80' : '#fbbf24'}">${adsRemoved ? t.activeLabel : REMOVE_ADS_PRODUCT.priceTry}</span>
         </div>
-        <div class="armory-item-desc">${REMOVE_ADS_PRODUCT.description}</div>
+        <div class="armory-item-desc">${t.removeAdsDesc}</div>
         <div class="armory-item-foot">
-          <span class="armory-effect">${adsRemoved ? 'Tüm reklamlar kaldırıldı' : 'Tek seferlik ödeme'}</span>
+          <span class="armory-effect">${adsRemoved ? t.allAdsRemoved : t.oneTimePayment}</span>
           <button id="btn-buy-remove-ads" type="button" class="cash-btn" ${adsRemoved ? 'disabled' : ''}>
-            ${adsRemoved ? 'SAHİPSİN ✔' : `Satın Al · ${REMOVE_ADS_PRODUCT.priceTry}`}
+            ${adsRemoved ? t.ownedLabel : `${t.buyLabel} · ${REMOVE_ADS_PRODUCT.priceTry}`}
           </button>
         </div>
       </div>
 
       <div class="store-offer">
         <div class="armory-item-head">
-          <div class="armory-item-name" style="color:#38bdf8">📺 ÜCRETSİZ KRİSTAL</div>
+          <div class="armory-item-name" style="color:#38bdf8">${t.freeCrystalTitle}</div>
           <span class="tag-badge" style="color:#fbbf24">+150 ◆</span>
         </div>
-        <div class="armory-item-desc">Kısa bir ödüllü reklam izleyerek anında +150 ◆ Kristal kazan${adsRemoved ? ' (VIP olarak beklemeden al!)' : ''}.</div>
+        <div class="armory-item-desc">${t.freeCrystalDesc}</div>
         <div class="armory-item-foot">
-          <span class="armory-effect">Sınırsız destek</span>
+          <span class="armory-effect">${t.unlimitedSupport}</span>
           <button id="btn-store-watch-ad" type="button" class="ad-reward-btn-sm">
-            ${adsRemoved ? '👑 +150 ◆ Al' : '📺 İzle · +150 ◆'}
+            ${adsRemoved ? t.vipClaimShort : t.watchAdShort}
           </button>
         </div>
       </div>
@@ -964,12 +1148,12 @@ export class UIController {
       paid: SKINS.filter((s) => Boolean(s.priceTry)).length,
     };
     const filters: Array<{ id: SkinFilter; label: string }> = [
-      { id: 'all', label: `Tümü (${counts.all})` },
-      { id: 'free', label: `🎁 Ücretsiz (${counts.free})` },
-      { id: 'unlockable', label: `🏅 Başarım (${counts.unlockable})` },
-      { id: 'basic', label: `💠 Mavi Taş (${counts.basic})` },
-      { id: 'country', label: `🌍 Ülkeler (${counts.country})` },
-      { id: 'paid', label: `💎 Ücretli (${counts.paid})` },
+      { id: 'all', label: `${t.filterAll} (${counts.all})` },
+      { id: 'free', label: `${t.filterFree} (${counts.free})` },
+      { id: 'unlockable', label: `${t.filterAch} (${counts.unlockable})` },
+      { id: 'basic', label: `${t.filterBlue} (${counts.basic})` },
+      { id: 'country', label: `${t.filterCountry} (${counts.country})` },
+      { id: 'paid', label: `${t.filterPaid} (${counts.paid})` },
     ];
     filterBar.innerHTML = filters
       .map(
@@ -1011,11 +1195,11 @@ export class UIController {
 
       let actionsHtml = '';
       if (owned) {
-        actionsHtml = `<button type="button" class="${equipped ? 'buy-btn' : 'secondary-btn'} skin-equip-btn" ${equipped ? 'disabled' : ''}>${equipped ? 'KUŞANILDI ✔' : 'KUŞAN'}</button>`;
+        actionsHtml = `<button type="button" class="${equipped ? 'buy-btn' : 'secondary-btn'} skin-equip-btn" ${equipped ? 'disabled' : ''}>${equipped ? t.equippedLabel : t.equipLabel}</button>`;
       } else if (skin.category === 'unlockable') {
-        actionsHtml = `<span class="skin-locked-badge" title="${skin.unlockRequirement ?? 'Başarımla açılır'}">🔒 Başarımla Açılır</span>`;
+        actionsHtml = `<span class="skin-locked-badge">${t.lockedAchLabel}</span>`;
       } else if (skin.isFree) {
-        actionsHtml = `<button type="button" class="free-claim-btn skin-claim-free">📺 REKLAM İZLE KAZAN</button>`;
+        actionsHtml = `<button type="button" class="free-claim-btn skin-claim-free">${t.watchAdEarn}</button>`;
       } else {
         const blueBtn =
           typeof skin.blueStoneCost === 'number' && skin.blueStoneCost > 0
@@ -1033,8 +1217,8 @@ export class UIController {
 
       const bonusText =
         (skin.bonusHp || skin.bonusDamagePct)
-          ? `+${skin.bonusHp ?? 0} Can · +%${skin.bonusDamagePct ?? 0} Hasar`
-          : 'Standart Görünüm';
+          ? `+${skin.bonusHp ?? 0} ${t.sumHp} · +${skin.bonusDamagePct ?? 0}% ${t.sumDmg}`
+          : t.standardLook;
 
       el.innerHTML = `
         <div class="armory-item-head">
@@ -1159,15 +1343,16 @@ export class UIController {
   private updateDoubleShardsButton(): void {
     const btn = document.getElementById('btn-double-shards') as HTMLButtonElement | null;
     if (!btn) return;
+    const t = I18N[this.save.language ?? 'tr'];
     if (this.doubleShardsClaimed) {
       btn.disabled = true;
-      btn.textContent = `✔ 2x Kristal Alındı (+◆ ${formatNum(this.lastRunShardsEarned)})`;
+      btn.textContent = `${t.doubleShardsDone} (+◆ ${formatNum(this.lastRunShardsEarned)})`;
     } else if (this.save.adsRemoved) {
       btn.disabled = false;
-      btn.textContent = `👑 VIP Reklamsız → 2x Kristal Al (+◆ ${formatNum(this.lastRunShardsEarned)})`;
+      btn.textContent = `${t.doubleShardsVip} (+◆ ${formatNum(this.lastRunShardsEarned)})`;
     } else {
       btn.disabled = false;
-      btn.textContent = `📺 Reklam İzle → Kristali 2x Yap (+◆ ${formatNum(this.lastRunShardsEarned)})`;
+      btn.textContent = `${t.doubleShardsWatch} (+◆ ${formatNum(this.lastRunShardsEarned)})`;
     }
   }
 
@@ -1176,6 +1361,7 @@ export class UIController {
       onComplete();
       return;
     }
+    const t = I18N[this.save.language ?? 'tr'];
     this.screenAd.classList.remove('hidden');
     document.getElementById('ad-modal-title')!.textContent = rewardLabel;
     const fill = document.getElementById('ad-progress-fill')!;
@@ -1183,14 +1369,14 @@ export class UIController {
 
     let remaining = 5;
     fill.style.width = '0%';
-    cd.textContent = `${remaining} sn`;
+    cd.textContent = `${remaining} ${t.secUnit}`;
 
     if (this.adTimerId !== null) window.clearInterval(this.adTimerId);
     this.adTimerId = window.setInterval(() => {
       remaining -= 1;
       const pct = ((5 - remaining) / 5) * 100;
       fill.style.width = `${pct}%`;
-      cd.textContent = remaining > 0 ? `${remaining} sn` : 'Ödül Verildi!';
+      cd.textContent = remaining > 0 ? `${remaining} ${t.secUnit}` : t.adRewardGranted;
       if (remaining <= 0) {
         if (this.adTimerId !== null) window.clearInterval(this.adTimerId);
         this.adTimerId = null;
@@ -1331,8 +1517,9 @@ export class UIController {
 
   private updateMuteButtons(): void {
     const on = this.save.settings.audioEnabled;
+    const t = I18N[this.save.language ?? 'tr'];
     this.btnMuteHud.textContent = on ? '🔊' : '🔇';
-    this.btnMuteHub.textContent = on ? '🔊 Ses' : '🔇 Sessiz';
+    this.btnMuteHub.textContent = on ? t.soundOn : t.soundOff;
   }
 
   private syncSettingsControls(): void {
@@ -1447,7 +1634,7 @@ export class UIController {
     });
 
     document.getElementById('btn-restore-purchases')!.addEventListener('click', () => {
-      window.alert('Satın alımlar kontrol edildi. (Mobilde App Store / Google Play geçmişinden otomatik geri yüklenir.)');
+      window.alert(I18N[this.save.language ?? 'tr'].restoreAlert);
     });
 
     document.getElementById('tab-upgrades')!.addEventListener('click', () => {
@@ -1464,7 +1651,7 @@ export class UIController {
     });
 
     document.getElementById('btn-reset-save')!.addEventListener('click', () => {
-      if (window.confirm('Tüm Kristaller, Cephanelik geliştirmeleri, açılan donanımlar ve En İyi Koşu kayıtları sıfırlansın mı?')) {
+      if (window.confirm(I18N[this.save.language ?? 'tr'].resetConfirm)) {
         this.save = resetSaveData();
         this.actions.onSaveChanged(this.save);
         this.syncSettingsControls();
