@@ -206,28 +206,19 @@ export class UIController {
       this.syncGuideToggleLabel();
     }
 
-    // Canlı duruma göre oyuncuyu yönlendiren ipucu
+    // Canlı duruma göre oyuncuyu yönlendiren ipucu (seviye atlamada sürekli kutu açmaz)
     const hpRatio = snap.hp / Math.max(1, snap.maxHp);
-    const xpRatio = snap.xp / Math.max(1, snap.xpToNext);
     if (snap.boss) {
       this.setGuideTip('boss', '⚠ MUHAFIZ SAHADA! Kırmızı saldırı hatlarından Boşluk ile sıyrıl!', 'warn');
     } else if (hpRatio <= 0.35) {
       this.setGuideTip('lowhp', '❤ CANIN KRİTİK! Yeşil + can kürelerini topla ve sürüden uzak dur!', 'warn');
-    } else if (xpRatio >= 0.78) {
-      this.setGuideTip('nearlvl', '✦ SEVİYE ATLAMAYA AZ KALDI! Mavi XP kristallerini topla.', 'gold');
     } else if (snap.wave === 1 && snap.level === 1) {
-      this.setGuideTip('start', '⚡ Hareket halinde kal — silah otomatik nişan alır. Mavi XP topla!', 'info');
-    } else {
-      this.setGuideTip('synergy', '◈ Aynı etiketten 2 veya 4 kart biriktirip Sinerji bonuslarını aç!', 'info');
+      this.setGuideTip('start', '⚡ Hareket halinde kal — silah otomatik nişan alır, seviyeler otomatik eklenir!', 'info');
     }
   }
 
-  public showAutoUpgradeToast(card: UpgradeCardDef, level: number): void {
-    this.setGuideTip(
-      `auto-lvl-${level}-${card.id}`,
-      `★ SV.${level} OTOMATİK EKLENDİ: ${card.icon} ${card.name} (${card.description})`,
-      'gold'
-    );
+  public showAutoUpgradeToast(_card: UpgradeCardDef, _level: number): void {
+    // Seviye atlamada ekrana sürekli bildirim kutusu açma; yalnızca karakter üstünde hafif uçuşan yazı gösterilir.
   }
 
   public showLevelUp(
