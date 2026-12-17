@@ -226,6 +226,56 @@ export const UPGRADE_CARDS: UpgradeCardDef[] = [
       s.blastRadius += 28;
     },
   },
+
+  // --- DALGA KIRICI (WAVE BREAKER) ÖZEL DALGA KARTLARI ---
+  {
+    id: 'wb_fire_wave',
+    name: 'Ateş Dalgası',
+    rarity: 'rare',
+    tags: ['heavy'],
+    maxStacks: 3,
+    icon: '🔥',
+    description: 'Dalga Kırıcı patlaması tüm düşmanları 4 sn yakar ve dalga menzilini büyütür.',
+    apply: (s) => {
+      s.waveFireLevel += 1;
+    },
+  },
+  {
+    id: 'wb_frost_wave',
+    name: 'Buz Dalgası',
+    rarity: 'rare',
+    tags: ['shock'],
+    maxStacks: 3,
+    icon: '❄️',
+    description: 'Dalga Kırıcı patlaması düşmanları 2.5 sn dondurur ve yavaşlatır.',
+    apply: (s) => {
+      s.waveFrostLevel += 1;
+    },
+  },
+  {
+    id: 'wb_poison_wave',
+    name: 'Zehir Dalgası',
+    rarity: 'rare',
+    tags: ['heavy', 'shock'],
+    maxStacks: 3,
+    icon: '☠️',
+    description: 'Dalga Kırıcı patlaması düşmanları zehirleyip 5 sn boyunca eritir.',
+    apply: (s) => {
+      s.wavePoisonLevel += 1;
+    },
+  },
+  {
+    id: 'wb_double_wave',
+    name: 'Çift Enerji Dalgası',
+    rarity: 'epic',
+    tags: ['kinetic', 'shock'],
+    maxStacks: 2,
+    icon: '⚡',
+    description: 'Dalga Kırıcı kullanıldığında peş peşe 2 enerji dalgası patlar ve enerji %25 hızlı dolar!',
+    apply: (s) => {
+      s.waveDoubleLevel += 1;
+    },
+  },
 ];
 
 const RARITY_WEIGHTS: Record<Rarity, number> = {

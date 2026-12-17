@@ -2214,3 +2214,33 @@ button {
   background: radial-gradient(circle at 35% 35%, rgba(250, 204, 21, 0.45), rgba(15, 23, 42, 0.88));
   box-shadow: 0 0 18px rgba(250, 204, 21, 0.55);
 }
+
+/* ==================== BÜYÜK VE OKUNABİLİR HUD + BOSS BAR ==================== */
+.hud-pill {
+  padding: 7px 13px;
+  font-size: 0.92rem;
+}
+
+.hud-label {
+  font-size: 0.76rem;
+}
+
+.hud-val {
+  font-size: 1.05rem;
+}
+
+.boss-bar-wrap {
+  max-width: 560px;
+  padding: 10px 16px;
+  border-width: 2px;
+  box-shadow: 0 0 24px rgba(239, 68, 68, 0.35);
+}
+
+.boss-bar-head {
+  font-size: 0.96rem;
+  font-weight: 900;
+}
+
+.boss-bar-track {
+  height: 14px;
+}

@@ -233,6 +233,10 @@ export interface PlayerStats {
   novaInterval: number; // 0 = off, >0 = seconds between pulses
   shardBonusMult: number;
   xpBonusMult: number;
+  waveFireLevel: number;
+  waveFrostLevel: number;
+  wavePoisonLevel: number;
+  waveDoubleLevel: number;
 }
 
 export interface UpgradeCardDef {

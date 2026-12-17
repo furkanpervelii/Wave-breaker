@@ -86,6 +86,9 @@ export class GameSimulation {
   public shakeTime = 0;
   public shakeMagnitude = 0;
   public hitStopTimer = 0;
+  public screenFlashAlpha = 0;
+  public screenFlashColor = '#ffffff';
+  private pendingDoubleWaveTimer = 0;
 
   public wave = 1;
   public waveTimer = 0;
@@ -243,6 +246,10 @@ export class GameSimulation {
         (eternal ? 5 : 1) *
         this.getDifficultyConfig().shardMult,
       xpBonusMult: (1 + (lv.xp_booster ?? 0) * 0.2) * (cosmic ? 1.5 : 1) * (eternal ? 2 : 1),
+      waveFireLevel: 0,
+      waveFrostLevel: 0,
+      wavePoisonLevel: 0,
+      waveDoubleLevel: 0,
     };
 
     return {
@@ -287,6 +294,8 @@ export class GameSimulation {
     this.shakeTime = 0;
     this.shakeMagnitude = 0;
     this.hitStopTimer = 0;
+    this.screenFlashAlpha = 0;
+    this.pendingDoubleWaveTimer = 0;
 
     this.wave = 1;
     this.waveTimer = 0;
@@ -542,48 +551,83 @@ export class GameSimulation {
   public triggerWaveBreakerUltimate(): boolean {
     if (this.phase !== 'playing' || this.ultEnergy < 100) return false;
     this.ultEnergy = 0;
+    this.fireWaveBreakerPulse(false);
+    if (this.player.stats.waveDoubleLevel > 0) {
+      this.pendingDoubleWaveTimer = 0.36;
+    }
+    return true;
+  }
+
+  private fireWaveBreakerPulse(isEcho: boolean): void {
     const ult = this.getSelectedUltimate();
     const p = this.player;
-    const baseDmg = p.stats.damage;
+    const s = p.stats;
+    const baseDmg = s.damage * (isEcho ? 0.85 : 1);
+    const radiusBoost = 1 + s.waveFireLevel * 0.16;
 
-    this.triggerScreenShake(0.32, 10);
+    // Ekran kısa süreliğine aydınlanır + güçlü sarsıntı + geri savurma dalgası
+    this.screenFlashAlpha = isEcho ? 0.34 : 0.52;
+    this.screenFlashColor = ult.color;
+    this.triggerScreenShake(isEcho ? 0.24 : 0.36, isEcho ? 8 : 12);
     this.audio.playLevelUp();
 
+    // Kartlarla geliştirilebilen ek dalga etkilerini (ateş/buz/zehir) her patlamada uygula
+    const applyCardMods = (e: EnemyEntity) => {
+      if (s.waveFireLevel > 0) {
+        e.burnTimer = Math.max(e.burnTimer ?? 0, 4.0);
+        e.burnDps = Math.max(e.burnDps ?? 0, baseDmg * (0.7 + s.waveFireLevel * 0.35));
+      }
+      if (s.waveFrostLevel > 0) {
+        e.freezeTimer = Math.max(e.freezeTimer ?? 0, e.isBoss ? 1.2 : 2.2 + s.waveFrostLevel * 0.5);
+        e.slowTimer = Math.max(e.slowTimer, 4.0);
+      }
+      if (s.wavePoisonLevel > 0) {
+        e.burnTimer = Math.max(e.burnTimer ?? 0, 5.0);
+        e.burnDps = Math.max(e.burnDps ?? 0, baseDmg * (0.85 + s.wavePoisonLevel * 0.4));
+        e.slowTimer = Math.max(e.slowTimer, 3.5);
+      }
+    };
+
     if (ult.id === 'inferno') {
-      const radius = 380;
-      this.spawnShockwave(p.x, p.y, radius, '#ef4444', 5);
-      this.spawnParticles(p.x, p.y, 44, '#f97316', 320);
-      this.spawnFloatingText(p.x, p.y - 42, '🔥 INFERNO!', '#fb923c', 1.45);
+      const radius = 390 * radiusBoost;
+      this.spawnShockwave(p.x, p.y, radius, '#ef4444', 6);
+      this.spawnShockwave(p.x, p.y, radius * 0.65, '#fde047', 4);
+      this.spawnParticles(p.x, p.y, 52, '#f97316', 360);
+      this.spawnFloatingText(p.x, p.y - 46, isEcho ? '🔥 ÇİFT INFERNO!' : '🔥 INFERNO!', '#fb923c', 1.5);
       this.audio.playExplosion();
       for (const e of this.enemies.slice()) {
         if (e.hp <= 0) continue;
         if (Math.hypot(e.x - p.x, e.y - p.y) <= radius + e.radius) {
-          e.burnTimer = 4.2;
-          e.burnDps = baseDmg * 1.1;
-          this.damageEnemy(e, baseDmg * 2.2, true, p.x, p.y, 180);
+          e.burnTimer = 4.5;
+          e.burnDps = baseDmg * 1.15;
+          applyCardMods(e);
+          this.damageEnemy(e, baseDmg * 2.2, true, p.x, p.y, 520);
         }
       }
     } else if (ult.id === 'frost_breaker') {
-      const radius = 460;
-      this.spawnShockwave(p.x, p.y, radius, '#38bdf8', 5);
-      this.spawnParticles(p.x, p.y, 44, '#bae6fd', 280);
-      this.spawnFloatingText(p.x, p.y - 42, '❄️ FROST BREAKER!', '#7dd3fc', 1.45);
+      const radius = 470 * radiusBoost;
+      this.spawnShockwave(p.x, p.y, radius, '#38bdf8', 6);
+      this.spawnShockwave(p.x, p.y, radius * 0.65, '#e0f2fe', 4);
+      this.spawnParticles(p.x, p.y, 50, '#bae6fd', 320);
+      this.spawnFloatingText(p.x, p.y - 46, isEcho ? '❄️ ÇİFT BUZ DALGASI!' : '❄️ FROST BREAKER!', '#7dd3fc', 1.5);
       this.audio.playShock();
       for (const e of this.enemies.slice()) {
         if (e.hp <= 0) continue;
         if (Math.hypot(e.x - p.x, e.y - p.y) <= radius + e.radius) {
-          e.freezeTimer = e.isBoss ? 1.8 : 3.8;
-          this.damageEnemy(e, baseDmg * 1.45, false, p.x, p.y, 90);
+          e.freezeTimer = e.isBoss ? 1.9 : 3.8;
+          applyCardMods(e);
+          this.damageEnemy(e, baseDmg * 1.5, false, p.x, p.y, 460);
         }
       }
     } else if (ult.id === 'thunderstorm') {
-      this.spawnShockwave(p.x, p.y, 320, '#facc15', 4.5);
-      this.spawnFloatingText(p.x, p.y - 42, '⚡ THUNDERSTORM!', '#fde047', 1.45);
+      const radius = 360 * radiusBoost;
+      this.spawnShockwave(p.x, p.y, radius, '#facc15', 5.5);
+      this.spawnFloatingText(p.x, p.y - 46, isEcho ? '⚡ ÇİFT FIRTINA!' : '⚡ THUNDERSTORM!', '#fde047', 1.5);
       this.audio.playShock();
       const targets = this.enemies
         .filter((e) => e.hp > 0)
         .sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))
-        .slice(0, 14);
+        .slice(0, 15);
       let prev: Vec2 = { x: p.x, y: p.y };
       for (const target of targets) {
         const midX = (prev.x + target.x) / 2 + (Math.random() - 0.5) * 34;
@@ -591,21 +635,29 @@ export class GameSimulation {
         this.lightningArcs.push({
           points: [prev, { x: midX, y: midY }, { x: target.x, y: target.y }],
           color: '#fde047',
-          life: 0.28,
-          maxLife: 0.28,
+          life: 0.3,
+          maxLife: 0.3,
         });
         prev = { x: target.x, y: target.y };
-        this.damageEnemy(target, baseDmg * 2.4, true, p.x, p.y, 120);
+        applyCardMods(target);
+        this.damageEnemy(target, baseDmg * 2.4, true, p.x, p.y, 440);
       }
     } else {
-      // dark_guardian
-      this.darkShieldTimer = 4.2;
-      this.spawnShockwave(p.x, p.y, 290, '#a855f7', 5);
-      this.spawnParticles(p.x, p.y, 38, '#c084fc', 260);
-      this.spawnFloatingText(p.x, p.y - 42, '🛡️ DARK GUARDIAN!', '#d8b4fe', 1.45);
-      this.triggerAreaBlast(p.x, p.y, 280, baseDmg * 2.5, '#a855f7', true);
+      const radius = 320 * radiusBoost;
+      this.darkShieldTimer = Math.max(this.darkShieldTimer, 4.4);
+      this.spawnShockwave(p.x, p.y, radius, '#a855f7', 6);
+      this.spawnShockwave(p.x, p.y, radius * 0.65, '#f0abfc', 4);
+      this.spawnParticles(p.x, p.y, 46, '#c084fc', 310);
+      this.spawnFloatingText(p.x, p.y - 46, isEcho ? '🛡️ ÇİFT KALKAN!' : '🛡️ DARK GUARDIAN!', '#d8b4fe', 1.5);
+      this.audio.playExplosion();
+      for (const e of this.enemies.slice()) {
+        if (e.hp <= 0) continue;
+        if (Math.hypot(e.x - p.x, e.y - p.y) <= radius + e.radius) {
+          applyCardMods(e);
+          this.damageEnemy(e, baseDmg * 2.5, true, p.x, p.y, 560);
+        }
+      }
     }
-    return true;
   }
 
   private checkSynergyUnlock(tag: SynergyTag): void {
@@ -698,6 +750,13 @@ export class GameSimulation {
 
     this.runTimeSec += dt;
     this.waveTimer += dt;
+    if (this.screenFlashAlpha > 0) this.screenFlashAlpha = Math.max(0, this.screenFlashAlpha - dt * 1.85);
+    if (this.pendingDoubleWaveTimer > 0) {
+      this.pendingDoubleWaveTimer -= dt;
+      if (this.pendingDoubleWaveTimer <= 0) {
+        this.fireWaveBreakerPulse(true);
+      }
+    }
     if (this.darkShieldTimer > 0) this.darkShieldTimer = Math.max(0, this.darkShieldTimer - dt);
     if (this.comboTimer > 0) {
       this.comboTimer = Math.max(0, this.comboTimer - dt);
@@ -964,6 +1023,15 @@ export class GameSimulation {
       bossStep: 0,
       name,
     });
+
+    // Boss özel giriş animasyonu: şok dalgası, kısa kızıl ekran aydınlanması ve sarsıntı
+    if (isBoss) {
+      this.screenFlashAlpha = isFinal ? 0.42 : 0.28;
+      this.screenFlashColor = color;
+      this.triggerScreenShake(0.32, isFinal ? 12 : 8);
+      this.spawnShockwave(x, y, isFinal ? 260 : 180, color, 5);
+      this.spawnParticles(x, y, 36, color, 280);
+    }
   }
 
   private pickSpawnPoint(minDist: number): Vec2 {
@@ -1717,13 +1785,18 @@ export class GameSimulation {
     this.kills += 1;
     this.comboCount += 1;
     this.comboTimer = 3.2;
-    this.ultEnergy = Math.min(100, this.ultEnergy + (e.isBoss ? 30 : e.isElite ? 12 : 5));
+    const ultGainMult = 1 + this.player.stats.waveDoubleLevel * 0.25;
+    this.ultEnergy = Math.min(100, this.ultEnergy + (e.isBoss ? 30 : e.isElite ? 12 : 5) * ultGainMult);
     if (this.comboCount === 10 || this.comboCount === 25 || this.comboCount === 50 || this.comboCount === 100) {
       this.spawnFloatingText(this.player.x, this.player.y - 44, `🔥 ${this.comboCount}x KOMBO!`, '#fbbf24', 1.3);
     }
     if (e.isBoss) this.bossesKilledInRun += 1;
     if (e.isFinal) this.megaBossesKilledInRun += 1;
-    this.spawnParticles(e.x, e.y, e.isBoss ? 32 : 10, e.color, e.isBoss ? 290 : 170);
+    // Güçlü neon patlama: parçacık + kısa ölüm şok halkası
+    this.spawnParticles(e.x, e.y, e.isBoss ? 44 : 16, e.color, e.isBoss ? 330 : 210);
+    if (!e.isBoss) {
+      this.spawnShockwave(e.x, e.y, e.radius * 2.2, e.color, 2);
+    }
 
     if (e.isFinal) {
       this.triggerScreenShake(0.42, 14);
@@ -1795,11 +1868,30 @@ export class GameSimulation {
   }
 
   private spawnPickup(kind: PickupEntity['kind'], x: number, y: number, value: number): void {
+    const px = Math.max(20, Math.min(ARENA_WIDTH - 20, x));
+    const py = Math.max(20, Math.min(ARENA_HEIGHT - 20, y));
+
+    // Kristal & XP kalabalığını önle: yakındaki aynı tür toplanabilirleri birleştir
+    if (kind !== 'heal') {
+      const mergeDistSq = 54 * 54;
+      for (const existing of this.pickups) {
+        if (existing.kind !== kind || existing.magnetized) continue;
+        const dx = existing.x - px;
+        const dy = existing.y - py;
+        if (dx * dx + dy * dy <= mergeDistSq) {
+          existing.value += value;
+          existing.radius = Math.min(10.5, existing.radius + 0.45);
+          existing.age = 0;
+          return;
+        }
+      }
+    }
+
     this.pickups.push({
       id: this.nextEntityId++,
       kind,
-      x: Math.max(20, Math.min(ARENA_WIDTH - 20, x)),
-      y: Math.max(20, Math.min(ARENA_HEIGHT - 20, y)),
+      x: px,
+      y: py,
       value,
       radius: kind === 'xp' ? 5.5 : kind === 'shard' ? 7 : 8,
       magnetized: false,
@@ -2096,7 +2188,8 @@ export class GameSimulation {
   }
 
   public getPlayerVisualScale(): number {
-    return Math.min(1.55, 1 + (this.level - 1) * 0.04);
+    // Karakter %30 daha büyük başlar ve seviye ilerledikçe güçlenerek büyür
+    return Math.min(1.85, 1.28 + (this.level - 1) * 0.045);
   }
 
   public getHudSnapshot(): HudSnapshot {

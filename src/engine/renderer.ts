@@ -84,6 +84,15 @@ export class CanvasRenderer {
     }
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, w, h);
+
+    // Dalga Kırıcı / Boss girişi ekran aydınlanma parlaması (Screen Flash)
+    if (sim.screenFlashAlpha > 0.01) {
+      ctx.save();
+      ctx.globalAlpha = sim.screenFlashAlpha;
+      ctx.fillStyle = sim.screenFlashColor;
+      ctx.fillRect(0, 0, w, h);
+      ctx.restore();
+    }
   }
 
   private drawArenaFloor(ctx: CanvasRenderingContext2D, sim: GameSimulation): void {
@@ -136,16 +145,52 @@ export class CanvasRenderer {
     }
     ctx.stroke();
 
-    // Subtle center ring landmark
-    ctx.strokeStyle = 'rgba(56, 189, 248, 0.11)';
-    ctx.lineWidth = 2;
+    // Merkez neon reaktör halkaları + köşe enerji sütunları (arenayı zenginleştirir)
+    const pulse = 0.65 + Math.sin(performance.now() * 0.0025) * 0.35;
+    ctx.strokeStyle = biome.borderColor;
+    ctx.globalAlpha = 0.22 * pulse;
+    ctx.lineWidth = 2.5;
     ctx.beginPath();
-    ctx.arc(ARENA_WIDTH / 2, ARENA_HEIGHT / 2, 140, 0, Math.PI * 2);
+    ctx.arc(ARENA_WIDTH / 2, ARENA_HEIGHT / 2, 145, 0, Math.PI * 2);
     ctx.stroke();
 
+    ctx.beginPath();
+    ctx.arc(ARENA_WIDTH / 2, ARENA_HEIGHT / 2, 260, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Merkez sekizgen reaktör deseni
+    ctx.beginPath();
+    for (let i = 0; i < 8; i++) {
+      const a = (i * Math.PI) / 4 + Math.PI / 8;
+      const px = ARENA_WIDTH / 2 + Math.cos(a) * 86;
+      const py = ARENA_HEIGHT / 2 + Math.sin(a) * 86;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.stroke();
+
+    // 4 köşede neon enerji sütunları (dekoratif çevresel objeler)
+    const pylons = [
+      [180, 160],
+      [ARENA_WIDTH - 180, 160],
+      [180, ARENA_HEIGHT - 160],
+      [ARENA_WIDTH - 180, ARENA_HEIGHT - 160],
+    ];
+    for (const [px, py] of pylons) {
+      ctx.fillStyle = biome.ambientGlow;
+      ctx.beginPath();
+      ctx.arc(px, py, 34, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(px, py, 16, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+
     // Crisp outer arena border
-    ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
-    ctx.lineWidth = 3;
+    ctx.strokeStyle = biome.borderColor;
+    ctx.lineWidth = 3.5;
     ctx.strokeRect(1.5, 1.5, ARENA_WIDTH - 3, ARENA_HEIGHT - 3);
   }
 
@@ -287,6 +332,15 @@ export class CanvasRenderer {
               : e.slowTimer > 0
                 ? '#a5f3fc'
                 : e.color;
+      // Neon dış parlama halesi (düşmanları zeminden keskin ayırır)
+      ctx.save();
+      ctx.globalAlpha = e.isBoss ? 0.34 : 0.2;
+      ctx.fillStyle = fill;
+      ctx.beginPath();
+      ctx.arc(0, 0, e.radius * (e.isBoss ? 1.45 : 1.35), 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
       ctx.fillStyle = fill;
       ctx.strokeStyle =
         e.hitFlashTimer > 0
@@ -329,14 +383,16 @@ export class CanvasRenderer {
     const r = e.radius;
     ctx.beginPath();
     if (e.kind === 'swarmer') {
-      // Crisp diamond
-      ctx.moveTo(0, -r);
-      ctx.lineTo(r, 0);
-      ctx.lineTo(0, r);
-      ctx.lineTo(-r, 0);
+      // Hızlı dönen neon elmas
+      ctx.rotate(performance.now() * 0.0045 + e.id);
+      ctx.moveTo(0, -r * 1.08);
+      ctx.lineTo(r * 0.92, 0);
+      ctx.lineTo(0, r * 1.08);
+      ctx.lineTo(-r * 0.92, 0);
       ctx.closePath();
     } else if (e.kind === 'bruiser') {
-      // Heavy hexagon
+      // Ağır dönen zırh altıgeni
+      ctx.rotate(performance.now() * 0.001 + e.id * 0.3);
       for (let i = 0; i < 6; i++) {
         const a = (i * Math.PI) / 3;
         const px = Math.cos(a) * r;
@@ -516,6 +572,43 @@ export class CanvasRenderer {
 
     ctx.save();
     ctx.translate(p.x, p.y);
+
+    // Dark Guardian Özel Kalkan Halesi
+    if (sim.darkShieldTimer > 0) {
+      const sp = 0.65 + Math.sin(performance.now() * 0.015) * 0.35;
+      ctx.strokeStyle = `rgba(192, 132, 252, ${sp})`;
+      ctx.fillStyle = 'rgba(168, 85, 247, 0.16)';
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.arc(0, 0, r + 15, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    // Seviye ilerledikçe görsel güçlenme auraları (Seviye 3+, 6+, 10+ & Evrim)
+    const now = performance.now() * 0.002;
+    if (sim.level >= 3) {
+      ctx.save();
+      ctx.rotate(now);
+      ctx.strokeStyle = sim.weaponEvolution !== 'none' ? 'rgba(250, 204, 21, 0.65)' : 'rgba(56, 189, 248, 0.45)';
+      ctx.lineWidth = sim.level >= 8 ? 2.4 : 1.6;
+      ctx.setLineDash([8, 8]);
+      ctx.beginPath();
+      ctx.arc(0, 0, r + 9, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+    if (sim.level >= 6) {
+      ctx.save();
+      ctx.rotate(-now * 1.3);
+      ctx.strokeStyle = 'rgba(192, 132, 252, 0.48)';
+      ctx.lineWidth = 1.8;
+      ctx.setLineDash([5, 12]);
+      ctx.beginPath();
+      ctx.arc(0, 0, r + 15, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
 
     // Invulnerability ring
     if (p.invulnTimer > 0) {
