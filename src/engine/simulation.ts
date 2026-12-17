@@ -226,7 +226,7 @@ export class GameSimulation {
     this.blueStonesInRun = 0;
     this.level = 1;
     this.xp = 0;
-    this.xpToNext = 28;
+    this.xpToNext = 31;
     this.rerollsLeft = 2 + this.saveData.armoryLevels.rerolls;
 
     this.pickedCards.clear();
@@ -585,15 +585,15 @@ export class GameSimulation {
       }
     }
 
-    // Spawn cadence scales with wave & level, capped at 90 for smooth, fair pacing
+    // Spawn cadence scales with wave & level (tam orta denge)
     this.spawnTimer -= dt;
-    const maxEnemies = Math.min(90, 17 + this.wave * 5 + Math.floor((this.level - 1) * 1.3));
+    const maxEnemies = Math.min(98, Math.floor(19 + this.wave * 5.5 + (this.level - 1) * 1.5));
     if (this.spawnTimer <= 0 && this.enemies.length < maxEnemies) {
-      const interval = Math.max(0.22, 1.06 - this.wave * 0.085 - (this.level - 1) * 0.012);
+      const interval = Math.max(0.19, 0.99 - this.wave * 0.09 - (this.level - 1) * 0.014);
       this.spawnTimer = interval;
 
       const batchSize =
-        (this.wave >= 5 ? 3 : this.wave >= 3 ? 2 : 1) + (this.level >= 12 ? 1 : 0) + (this.level >= 22 ? 1 : 0);
+        (this.wave >= 4 ? 3 : this.wave >= 3 ? 2 : 1) + (this.level >= 11 ? 1 : 0) + (this.level >= 20 ? 1 : 0);
       for (let i = 0; i < batchSize; i++) {
         this.spawnEnemy(this.pickEnemyKindForWave());
       }
@@ -603,15 +603,16 @@ export class GameSimulation {
   private pickEnemyKindForWave(): EnemyKind {
     const r = Math.random();
     if (this.wave === 1) {
-      return r < 0.82 ? 'swarmer' : 'bruiser';
+      return r < 0.78 ? 'swarmer' : 'bruiser';
     }
     if (this.wave === 2) {
-      if (r < 0.56) return 'swarmer';
-      if (r < 0.80) return 'bruiser';
-      return 'spitter';
+      if (r < 0.52) return 'swarmer';
+      if (r < 0.76) return 'bruiser';
+      if (r < 0.92) return 'spitter';
+      return 'dasher';
     }
-    if (r < 0.42) return 'swarmer';
-    if (r < 0.64) return 'bruiser';
+    if (r < 0.40) return 'swarmer';
+    if (r < 0.63) return 'bruiser';
     if (r < 0.82) return 'spitter';
     return 'dasher';
   }
@@ -620,18 +621,18 @@ export class GameSimulation {
     // Güvenli doğma noktası: arena sınırına kırpıldıktan sonra bile oyuncudan uzak olmalı
     const { x, y } = this.pickSpawnPoint(kind === 'warden' ? 460 : 360);
 
-    // Dengeli zorluk artışı: dalga ve seviyeyle artar ama ilk dalgalarda adil kalır
+    // Tam orta denge zorluk artışı
     const lvl = this.level - 1;
     const hpScale =
-      (1 + (this.wave - 1) * 0.28 + lvl * (kind === 'warden' ? 0.05 : 0.10)) *
-      (1 + Math.max(0, lvl - 2) * 0.025);
-    const dmgScale = 1 + (this.wave - 1) * 0.16 + lvl * 0.045;
-    const speedBonus = Math.min(64, lvl * 2.4);
+      (1 + (this.wave - 1) * 0.32 + lvl * (kind === 'warden' ? 0.065 : 0.13)) *
+      (1 + Math.max(0, lvl - 2) * 0.035);
+    const dmgScale = 1 + (this.wave - 1) * 0.19 + lvl * 0.06;
+    const speedBonus = Math.min(76, lvl * 2.8);
 
     let radius = 14;
-    let hp = 26 * hpScale;
-    let speed = 132 + this.wave * 4 + speedBonus;
-    let damage = 9 * dmgScale;
+    let hp = 29 * hpScale;
+    let speed = 138 + this.wave * 4.2 + speedBonus;
+    let damage = 11 * dmgScale;
     let xpValue = 8;
     let shardChance = 0.12;
     let color = '#fb7185';
@@ -642,36 +643,36 @@ export class GameSimulation {
 
     if (kind === 'bruiser') {
       radius = 22;
-      hp = 82 * hpScale;
-      speed = 76 + this.wave * 2 + speedBonus * 0.55;
-      damage = 16 * dmgScale;
+      hp = 90 * hpScale;
+      speed = 80 + this.wave * 2.2 + speedBonus * 0.58;
+      damage = 19 * dmgScale;
       xpValue = 18;
       shardChance = 0.3;
       color = '#f97316';
-      knockbackResist = 0.65;
+      knockbackResist = 0.66;
     } else if (kind === 'spitter') {
       radius = 15;
-      hp = 38 * hpScale;
-      speed = 100 + this.wave * 2.5 + speedBonus * 0.65;
-      damage = 11 * dmgScale;
+      hp = 41 * hpScale;
+      speed = 105 + this.wave * 2.8 + speedBonus * 0.7;
+      damage = 13 * dmgScale;
       xpValue = 14;
       shardChance = 0.22;
       color = '#a855f7';
-      knockbackResist = 0.15;
+      knockbackResist = 0.16;
     } else if (kind === 'dasher') {
       radius = 15;
-      hp = 46 * hpScale;
-      speed = 124 + this.wave * 3 + speedBonus * 0.8;
-      damage = 15 * dmgScale;
+      hp = 50 * hpScale;
+      speed = 130 + this.wave * 3.2 + speedBonus * 0.85;
+      damage = 17 * dmgScale;
       xpValue = 16;
       shardChance = 0.28;
       color = '#facc15';
-      knockbackResist = 0.25;
+      knockbackResist = 0.26;
     } else if (kind === 'warden') {
       radius = 34;
-      hp = 920 * hpScale;
-      speed = 90 + this.wave * 2 + speedBonus * 0.4;
-      damage = 22 * dmgScale;
+      hp = 1020 * hpScale;
+      speed = 94 + this.wave * 2.2 + speedBonus * 0.42;
+      damage = 25 * dmgScale;
       xpValue = 95;
       shardChance = 1;
       color = '#ef4444';
@@ -680,9 +681,9 @@ export class GameSimulation {
       name = this.wave >= 6 ? `ZİRVE MUHAFIZ MK.${Math.floor(this.wave / 3)}` : 'DEMİR MUHAFIZ';
       if (isFinal) {
         radius = 52;
-        hp = 2500 * hpScale;
-        speed = 86 + speedBonus * 0.35;
-        damage = 28 * dmgScale;
+        hp = 2750 * hpScale;
+        speed = 90 + speedBonus * 0.38;
+        damage = 31 * dmgScale;
         color = '#dc2626';
         knockbackResist = 0.95;
         name =
@@ -696,15 +697,15 @@ export class GameSimulation {
       }
     }
 
-    // Seviye 5+ sonrası normal düşmanlar artan olasılıkla Elit olarak doğar
-    if (!isBoss && this.level >= 5) {
-      const eliteChance = Math.min(0.26, (this.level - 4) * 0.025);
+    // Seviye 4+ sonrası normal düşmanlar dengeli olasılıkla Elit olarak doğar
+    if (!isBoss && this.level >= 4) {
+      const eliteChance = Math.min(0.30, (this.level - 3) * 0.026);
       if (Math.random() < eliteChance) {
         isElite = true;
         radius = Math.round(radius * 1.18);
-        hp *= 1.75;
-        damage *= 1.22;
-        speed *= 1.06;
+        hp *= 1.82;
+        damage *= 1.26;
+        speed *= 1.08;
         xpValue = Math.round(xpValue * 2.2);
         shardChance = Math.min(1, shardChance + 0.45);
         knockbackResist = Math.min(0.85, knockbackResist + 0.25);
@@ -1372,8 +1373,8 @@ export class GameSimulation {
       if (e.isElite || Math.random() < 0.04) {
         this.spawnPickup('blue_stone', e.x + (Math.random() - 0.5) * 16, e.y + (Math.random() - 0.5) * 16, e.isElite ? 2 : 1);
       }
-      if (Math.random() < 0.06) {
-        this.spawnPickup('heal', e.x, e.y, 22);
+      if (Math.random() < 0.05) {
+        this.spawnPickup('heal', e.x, e.y, 20);
       }
     }
   }
@@ -1383,7 +1384,7 @@ export class GameSimulation {
     if (this.phase !== 'playing' || p.invulnTimer > 0) return;
 
     p.stats.hp = Math.max(0, p.stats.hp - amount);
-    p.invulnTimer = 0.55;
+    p.invulnTimer = 0.5;
     p.hitFlashTimer = 0.16;
     this.triggerScreenShake(0.22, 8);
     if (this.saveData.settings.screenShake) {
@@ -1460,7 +1461,7 @@ export class GameSimulation {
       this.xp -= this.xpToNext;
       this.level += 1;
       // 50, 100, 200+ seviyelere kadar dengeli tırmanış eğrisi
-      this.xpToNext = Math.round(28 + this.level * 16 + Math.min(950, Math.pow(this.level, 1.28) * 3.8));
+      this.xpToNext = Math.round(30 + this.level * 17 + Math.min(1020, Math.pow(this.level, 1.3) * 4.1));
       this.audio.playLevelUp();
 
       const choices = rollUpgradeCards(this.pickedCards, 3, this.level);
