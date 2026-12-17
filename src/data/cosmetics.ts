@@ -8,6 +8,14 @@ export const REMOVE_ADS_PRODUCT = {
     'Tüm banner reklamları kalıcı olarak kaldırır ve oyun sonu 2x Kristal bonusunu reklam izlemeden tek tıkla almanı sağlar.',
 };
 
+export const ALL_SKINS_VIP_PRODUCT = {
+  productId: 'ultra_vip_all_skins',
+  name: '👑 ULTRA VIP — TÜM KOSTÜMLER',
+  priceTry: '₺1.000 / $20',
+  description:
+    'Oyundaki TÜM kostümleri (GTA 6, 30 Ülke Bayrağı, 200+ Efsanevi & Prizma) anında açar + tüm reklamları kalıcı kaldırır!',
+};
+
 function makeSwatch(body: string, accent: string, pattern?: SkinPattern, rainbow?: boolean): string {
   if (rainbow) {
     return 'background: conic-gradient(#ef4444, #fbbf24, #4ade80, #38bdf8, #c084fc, #ef4444);';

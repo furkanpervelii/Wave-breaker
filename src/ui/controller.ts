@@ -1,5 +1,5 @@
 import { SYNERGY_BONUSES } from '../data/cards';
-import { getSkinById, REMOVE_ADS_PRODUCT, SKINS } from '../data/cosmetics';
+import { ALL_SKINS_VIP_PRODUCT, getSkinById, REMOVE_ADS_PRODUCT, SKINS } from '../data/cosmetics';
 import { ARMORY_UPGRADES, getArmoryUpgradeCost, LOADOUTS } from '../data/loadouts';
 import { persistSaveData, resetSaveData } from '../engine/storage';
 import {
@@ -601,8 +601,23 @@ export class UIController {
   private renderStore(): void {
     const topRow = document.getElementById('store-monetization-row')!;
     const adsRemoved = this.save.adsRemoved;
+    const allSkinsOwned = this.save.ownedSkins.length >= SKINS.length;
 
     topRow.innerHTML = `
+      <div class="store-offer ${allSkinsOwned ? 'offer-owned' : 'offer-vip'}">
+        <div class="armory-item-head">
+          <div class="armory-item-name" style="color:#fde047">${ALL_SKINS_VIP_PRODUCT.name}</div>
+          <span class="tag-badge" style="color:${allSkinsOwned ? '#4ade80' : '#fde047'}">${allSkinsOwned ? 'TÜMÜ AÇIK ✔' : ALL_SKINS_VIP_PRODUCT.priceTry}</span>
+        </div>
+        <div class="armory-item-desc">${ALL_SKINS_VIP_PRODUCT.description}</div>
+        <div class="armory-item-foot">
+          <span class="armory-effect">${allSkinsOwned ? `${SKINS.length}/${SKINS.length} kostüm açık` : `${SKINS.length} kostüm + Reklamsız VIP`}</span>
+          <button id="btn-buy-ultra-vip" type="button" class="cash-btn" ${allSkinsOwned ? 'disabled' : ''}>
+            ${allSkinsOwned ? 'ULTRA VIP ✔' : `VIP Al · ${ALL_SKINS_VIP_PRODUCT.priceTry}`}
+          </button>
+        </div>
+      </div>
+
       <div class="store-offer ${adsRemoved ? 'offer-owned' : 'offer-vip'}">
         <div class="armory-item-head">
           <div class="armory-item-name" style="color:#fbbf24">${REMOVE_ADS_PRODUCT.name}</div>
@@ -632,6 +647,7 @@ export class UIController {
       </div>
     `;
 
+    topRow.querySelector('#btn-buy-ultra-vip')!.addEventListener('click', () => this.purchaseUltraVip());
     topRow.querySelector('#btn-buy-remove-ads')!.addEventListener('click', () => this.purchaseRemoveAds());
     topRow.querySelector('#btn-store-watch-ad')!.addEventListener('click', () => {
       this.playRewardedAd('+150 ◆ Ücretsiz Kristal', () => {
@@ -763,6 +779,20 @@ export class UIController {
       this.renderArmory();
       this.renderHub();
     });
+  }
+
+  private purchaseUltraVip(): void {
+    if (this.save.ownedSkins.length >= SKINS.length) return;
+    const ok = window.confirm(
+      `${ALL_SKINS_VIP_PRODUCT.name} (${ALL_SKINS_VIP_PRODUCT.priceTry})\n\nOyundaki tüm ${SKINS.length} kostümü ve Reklamsız VIP ayrıcalığını kalıcı olarak açmak istiyor musun?\n(Not: Web önizleme modunda gerçek ücret çekilmez; mobilde App Store / Google Play ödeme ekranı açılır.)`
+    );
+    if (!ok) return;
+    this.save.ownedSkins = SKINS.map((s) => s.id);
+    this.save.adsRemoved = true;
+    persistSaveData(this.save);
+    this.actions.onSaveChanged(this.save);
+    this.renderArmory();
+    this.renderHub();
   }
 
   private buySkinWithBlueStones(id: SkinId, cost: number): void {
