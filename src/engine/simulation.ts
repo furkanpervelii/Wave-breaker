@@ -226,7 +226,7 @@ export class GameSimulation {
     this.blueStonesInRun = 0;
     this.level = 1;
     this.xp = 0;
-    this.xpToNext = 24;
+    this.xpToNext = 34;
     this.rerollsLeft = 2 + this.saveData.armoryLevels.rerolls;
 
     this.pickedCards.clear();
@@ -457,14 +457,14 @@ export class GameSimulation {
     if (count >= 2 && !this.activatedSynergies.has(`${tag}:2`)) {
       this.activatedSynergies.add(`${tag}:2`);
       if (tag === 'kinetic') {
-        s.fireRate *= 1.2;
-        s.moveSpeed *= 1.1;
+        s.fireRate *= 1.12;
+        s.moveSpeed *= 1.06;
       } else if (tag === 'shock') {
         s.chainCount += 1;
       } else if (tag === 'heavy') {
-        s.damage *= 1.25;
-        s.maxHp += 25;
-        s.hp = Math.min(s.maxHp, s.hp + 25);
+        s.damage *= 1.15;
+        s.maxHp += 15;
+        s.hp = Math.min(s.maxHp, s.hp + 15);
       }
       this.spawnFloatingText(this.player.x, this.player.y - 34, `${def.name.toUpperCase()} II AKTİF!`, def.color, 1.25);
     }
@@ -473,12 +473,12 @@ export class GameSimulation {
       this.activatedSynergies.add(`${tag}:4`);
       if (tag === 'kinetic') {
         s.projectileCount += 1;
-        s.critChance = Math.min(0.9, s.critChance + 0.15);
+        s.critChance = Math.min(0.85, s.critChance + 0.1);
       } else if (tag === 'shock') {
-        s.chainCount += 2;
+        s.chainCount += 1;
       } else if (tag === 'heavy') {
-        s.blastRadius += 45;
-        s.hpRegen += 2;
+        s.blastRadius += 28;
+        s.hpRegen += 1.0;
       }
       this.spawnFloatingText(this.player.x, this.player.y - 52, `${def.name.toUpperCase()} IV ZİRVE!`, def.color, 1.4);
     }
@@ -585,11 +585,11 @@ export class GameSimulation {
       }
     }
 
-    // Spawn cadence scales with wave & level, capped at 100 for rock-solid 60 FPS even at Wave 200+
+    // Spawn cadence scales with wave & level, capped at 105 for rock-solid 60 FPS even at Wave 200+
     this.spawnTimer -= dt;
-    const maxEnemies = Math.min(100, 20 + this.wave * 6 + Math.floor((this.level - 1) * 1.4));
+    const maxEnemies = Math.min(105, 22 + this.wave * 6 + Math.floor((this.level - 1) * 1.8));
     if (this.spawnTimer <= 0 && this.enemies.length < maxEnemies) {
-      const interval = Math.max(0.18, 0.98 - this.wave * 0.095 - (this.level - 1) * 0.014);
+      const interval = Math.max(0.16, 0.92 - this.wave * 0.095 - (this.level - 1) * 0.016);
       this.spawnTimer = interval;
 
       const batchSize =
@@ -623,11 +623,13 @@ export class GameSimulation {
     // Güvenli doğma noktası: arena sınırına kırpıldıktan sonra bile oyuncudan uzak olmalı
     const { x, y } = this.pickSpawnPoint(kind === 'warden' ? 460 : 360);
 
-    // Zorluk hem dalgayla hem de oyuncu seviyesiyle artar
+    // Zorluk hem dalgayla hem de oyuncu seviyesiyle güçlü şekilde artar (seviye sonrası ezici üstünlük olmasın)
     const lvl = this.level - 1;
-    const hpScale = 1 + (this.wave - 1) * 0.30 + lvl * (kind === 'warden' ? 0.045 : 0.095);
-    const dmgScale = 1 + (this.wave - 1) * 0.18 + lvl * 0.055;
-    const speedBonus = Math.min(78, lvl * 2.8);
+    const hpScale =
+      (1 + (this.wave - 1) * 0.36 + lvl * (kind === 'warden' ? 0.08 : 0.16)) *
+      (1 + Math.max(0, lvl - 1) * 0.045);
+    const dmgScale = 1 + (this.wave - 1) * 0.22 + lvl * 0.075;
+    const speedBonus = Math.min(88, lvl * 3.2);
 
     let radius = 14;
     let hp = 31 * hpScale;
@@ -1460,8 +1462,8 @@ export class GameSimulation {
     while (this.xp >= this.xpToNext) {
       this.xp -= this.xpToNext;
       this.level += 1;
-      // 50, 100, 200+ seviyelere kadar akıcı tırmanış eğrisi
-      this.xpToNext = Math.round(24 + this.level * 14 + Math.min(900, Math.pow(this.level, 1.25) * 3.5));
+      // 50, 100, 200+ seviyelere kadar dengeli tırmanış eğrisi
+      this.xpToNext = Math.round(32 + this.level * 18 + Math.min(1100, Math.pow(this.level, 1.32) * 4.5));
       this.audio.playLevelUp();
 
       const choices = rollUpgradeCards(this.pickedCards, 3, this.level);

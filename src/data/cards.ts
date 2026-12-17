@@ -5,22 +5,22 @@ export const SYNERGY_BONUSES: Record<SynergyTag, SynergyBonusDef> = {
     tag: 'kinetic',
     name: 'Kinetik',
     color: '#38bdf8',
-    tier2Desc: '+%20 Atış Hızı ve +%10 Hareket Hızı',
-    tier4Desc: '+1 Ek Mermi ve +%15 Kritik Şansı',
+    tier2Desc: '+%12 Atış Hızı ve +%6 Hareket Hızı',
+    tier4Desc: '+1 Ek Mermi ve +%10 Kritik Şansı',
   },
   shock: {
     tag: 'shock',
     name: 'Şok',
     color: '#c084fc',
     tier2Desc: 'Atışlar +1 Zincir Yıldırım sıçraması kazanır',
-    tier4Desc: '+2 Zincir sıçraması ve Şok düşmanları %35 yavaşlatır',
+    tier4Desc: '+1 Zincir sıçraması ve Şok düşmanları %30 yavaşlatır',
   },
   heavy: {
     tag: 'heavy',
     name: 'Ağır',
     color: '#fb923c',
-    tier2Desc: '+%25 Temel Hasar ve +25 Maks. Can',
-    tier4Desc: 'Atışlar +45px Patlama yapar ve +2 Can/sn yenilenme',
+    tier2Desc: '+%15 Temel Hasar ve +15 Maks. Can',
+    tier4Desc: 'Atışlar +28px Patlama yapar ve +1 Can/sn yenilenme',
   },
 };
 
@@ -29,13 +29,14 @@ export const UPGRADE_CARDS: UpgradeCardDef[] = [
   {
     id: 'split_barrel',
     name: 'Çift Namlu',
-    rarity: 'rare',
+    rarity: 'epic',
     tags: ['kinetic'],
-    maxStacks: 4,
+    maxStacks: 3,
     icon: '⫸',
-    description: 'Her salvoda +1 ek mermi ateşler. Geniş açılı dalga temizliği sağlar.',
+    description: 'Her salvoda +1 ek mermi ateşler, mermi başı hasar %12 dengelenir.',
     apply: (s) => {
       s.projectileCount += 1;
+      s.damage *= 0.88;
     },
   },
   {
@@ -45,10 +46,10 @@ export const UPGRADE_CARDS: UpgradeCardDef[] = [
     tags: ['kinetic'],
     maxStacks: 5,
     icon: '⚡',
-    description: '+%24 Atış Hızı ve +%12 mermi hızı kazandırır.',
+    description: '+%14 Atış Hızı ve +%8 mermi hızı kazandırır.',
     apply: (s) => {
-      s.fireRate *= 1.24;
-      s.projectileSpeed *= 1.12;
+      s.fireRate *= 1.14;
+      s.projectileSpeed *= 1.08;
     },
   },
   {
@@ -58,10 +59,10 @@ export const UPGRADE_CARDS: UpgradeCardDef[] = [
     tags: ['kinetic', 'heavy'],
     maxStacks: 4,
     icon: '➶',
-    description: '+2 Mermi Delme (ek düşmandan geçer) ve +%15 Hasar.',
+    description: '+1 Mermi Delme (ek düşmandan geçer) ve +%8 Hasar.',
     apply: (s) => {
-      s.pierce += 2;
-      s.damage *= 1.15;
+      s.pierce += 1;
+      s.damage *= 1.08;
     },
   },
   {
@@ -71,10 +72,10 @@ export const UPGRADE_CARDS: UpgradeCardDef[] = [
     tags: ['kinetic'],
     maxStacks: 4,
     icon: '»',
-    description: '+%14 Hareket Hızı ve Atılma bekleme süresinde %22 azalma.',
+    description: '+%10 Hareket Hızı ve Atılma bekleme süresinde %14 azalma.',
     apply: (s) => {
-      s.moveSpeed *= 1.14;
-      s.dashCooldown = Math.max(0.45, s.dashCooldown * 0.78);
+      s.moveSpeed *= 1.1;
+      s.dashCooldown = Math.max(0.55, s.dashCooldown * 0.86);
     },
   },
   {
@@ -84,10 +85,10 @@ export const UPGRADE_CARDS: UpgradeCardDef[] = [
     tags: ['kinetic'],
     maxStacks: 3,
     icon: '◎',
-    description: '+%18 Kritik Şansı ve +0.45x Kritik Hasar çarpanı.',
+    description: '+%10 Kritik Şansı ve +0.25x Kritik Hasar çarpanı.',
     apply: (s) => {
-      s.critChance = Math.min(0.85, s.critChance + 0.18);
-      s.critMult += 0.45;
+      s.critChance = Math.min(0.75, s.critChance + 0.1);
+      s.critMult += 0.25;
     },
   },
   {
@@ -97,10 +98,10 @@ export const UPGRADE_CARDS: UpgradeCardDef[] = [
     tags: ['kinetic', 'shock'],
     maxStacks: 2,
     icon: '✦',
-    description: 'Mermiler yakındaki düşmanlara kilitlenerek kıvrılır ve +1 mermi ekler.',
+    description: 'Mermiler yakındaki düşmanlara kilitlenerek kıvrılır ve +%10 Hasar verir.',
     apply: (s) => {
-      s.homingStrength += 5.5;
-      s.projectileCount += 1;
+      s.homingStrength += 4.2;
+      s.damage *= 1.1;
     },
   },
 
@@ -112,10 +113,10 @@ export const UPGRADE_CARDS: UpgradeCardDef[] = [
     tags: ['shock'],
     maxStacks: 4,
     icon: '↯',
-    description: 'Vuruşlar yakındaki +2 düşmana %65 silah hasarıyla yıldırım sıçratır.',
+    description: 'Vuruşlar yakındaki +1 düşmana %55 silah hasarıyla yıldırım sıçratır.',
     apply: (s) => {
-      s.chainCount += 2;
-      s.chainRange += 25;
+      s.chainCount += 1;
+      s.chainRange += 18;
     },
   },
   {
@@ -125,10 +126,10 @@ export const UPGRADE_CARDS: UpgradeCardDef[] = [
     tags: ['shock', 'kinetic'],
     maxStacks: 4,
     icon: '❂',
-    description: 'Etrafında dönen +2 plazma bıçağı çağırır; yaklaşan sürüleri biçer.',
+    description: 'Etrafında dönen +1 plazma bıçağı çağırır; yaklaşan sürüleri biçer.',
     apply: (s) => {
-      s.orbitals += 2;
-      s.orbitalDamage += 12;
+      s.orbitals += 1;
+      s.orbitalDamage += 8;
     },
   },
   {
@@ -141,7 +142,7 @@ export const UPGRADE_CARDS: UpgradeCardDef[] = [
     description: 'Atılma yaptığında çevrendeki düşmanları savuran elektrik şok dalgası yayar.',
     apply: (s) => {
       s.dashShockwave += 1;
-      s.dashCooldown = Math.max(0.45, s.dashCooldown * 0.88);
+      s.dashCooldown = Math.max(0.55, s.dashCooldown * 0.92);
     },
   },
   {
@@ -153,7 +154,7 @@ export const UPGRADE_CARDS: UpgradeCardDef[] = [
     icon: '◉',
     description: 'Belirli aralıklarla etrafında yüksek voltajlı nova halkası patlatır.',
     apply: (s) => {
-      s.novaInterval = s.novaInterval === 0 ? 4.2 : Math.max(1.8, s.novaInterval * 0.76);
+      s.novaInterval = s.novaInterval === 0 ? 5.2 : Math.max(2.6, s.novaInterval * 0.82);
     },
   },
   {
@@ -163,10 +164,10 @@ export const UPGRADE_CARDS: UpgradeCardDef[] = [
     tags: ['shock'],
     maxStacks: 3,
     icon: '🧲',
-    description: '+%65 XP ve Kristal çekim menzili, ayrıca +%12 Atış Hızı.',
+    description: '+%45 XP ve Kristal çekim menzili, ayrıca +%7 Atış Hızı.',
     apply: (s) => {
-      s.pickupRadius *= 1.65;
-      s.fireRate *= 1.12;
+      s.pickupRadius *= 1.45;
+      s.fireRate *= 1.07;
     },
   },
 
@@ -178,9 +179,9 @@ export const UPGRADE_CARDS: UpgradeCardDef[] = [
     tags: ['heavy'],
     maxStacks: 5,
     icon: '◆',
-    description: '+%28 Silah Hasarı ve +1 Mermi Delme kazandırır.',
+    description: '+%16 Silah Hasarı ve +1 Mermi Delme kazandırır.',
     apply: (s) => {
-      s.damage *= 1.28;
+      s.damage *= 1.16;
       s.pierce += 1;
     },
   },
@@ -191,9 +192,9 @@ export const UPGRADE_CARDS: UpgradeCardDef[] = [
     tags: ['heavy'],
     maxStacks: 4,
     icon: '✹',
-    description: 'Mermiler isabet ettiğinde patlayarak alan hasarı verir (+58px patlama çapı).',
+    description: 'Mermiler isabet ettiğinde patlayarak alan hasarı verir (+36px patlama çapı).',
     apply: (s) => {
-      s.blastRadius += 58;
+      s.blastRadius += 36;
     },
   },
   {
@@ -203,11 +204,11 @@ export const UPGRADE_CARDS: UpgradeCardDef[] = [
     tags: ['heavy'],
     maxStacks: 5,
     icon: '⛨',
-    description: '+35 Maks. Can, anında 35 Can yeniler ve +1.2 Can/sn pasif yenilenme verir.',
+    description: '+20 Maks. Can, anında 20 Can yeniler ve +0.6 Can/sn pasif yenilenme verir.',
     apply: (s) => {
-      s.maxHp += 35;
-      s.hp = Math.min(s.maxHp, s.hp + 35);
-      s.hpRegen += 1.2;
+      s.maxHp += 20;
+      s.hp = Math.min(s.maxHp, s.hp + 20);
+      s.hpRegen += 0.6;
     },
   },
   {
@@ -217,20 +218,20 @@ export const UPGRADE_CARDS: UpgradeCardDef[] = [
     tags: ['heavy', 'kinetic'],
     maxStacks: 2,
     icon: '★',
-    description: '+%40 Hasar, +40 Maks. Can ve her atışta +45px patlama dalgası.',
+    description: '+%22 Hasar, +25 Maks. Can ve her atışta +28px patlama dalgası.',
     apply: (s) => {
-      s.damage *= 1.4;
-      s.maxHp += 40;
-      s.hp = Math.min(s.maxHp, s.hp + 40);
-      s.blastRadius += 45;
+      s.damage *= 1.22;
+      s.maxHp += 25;
+      s.hp = Math.min(s.maxHp, s.hp + 25);
+      s.blastRadius += 28;
     },
   },
 ];
 
 const RARITY_WEIGHTS: Record<Rarity, number> = {
-  common: 58,
-  rare: 30,
-  epic: 12,
+  common: 67,
+  rare: 26,
+  epic: 7,
 };
 
 export const INFINITE_OVERDRIVE_CARDS: UpgradeCardDef[] = [
@@ -241,11 +242,11 @@ export const INFINITE_OVERDRIVE_CARDS: UpgradeCardDef[] = [
     tags: ['heavy'],
     maxStacks: 999,
     icon: '⚔',
-    description: '+%14 Silah Hasarı ve +20 Maks. Can (anında 20 Can yeniler). Sınırsız yığın.',
+    description: '+%8 Silah Hasarı ve +12 Maks. Can (anında 12 Can yeniler). Sınırsız yığın.',
     apply: (s) => {
-      s.damage *= 1.14;
-      s.maxHp += 20;
-      s.hp = Math.min(s.maxHp, s.hp + 20);
+      s.damage *= 1.08;
+      s.maxHp += 12;
+      s.hp = Math.min(s.maxHp, s.hp + 12);
     },
   },
   {
@@ -255,9 +256,9 @@ export const INFINITE_OVERDRIVE_CARDS: UpgradeCardDef[] = [
     tags: ['kinetic'],
     maxStacks: 999,
     icon: '⚡',
-    description: '+%10 Atış Hızı, +%3 Kritik Şansı ve +0.15x Kritik Hasar. Sınırsız yığın.',
+    description: '+%6 Atış Hızı, +%2 Kritik Şansı ve +0.1x Kritik Hasar. Sınırsız yığın.',
     apply: (s) => {
-      s.fireRate *= 1.1;
+      s.fireRate *= 1.06;
       s.critChance = Math.min(0.95, s.critChance + 0.03);
       s.critMult += 0.15;
     },

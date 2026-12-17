@@ -4,7 +4,7 @@ const STORAGE_KEY = 'dalga_kirici_save_v1';
 
 export function createDefaultSave(): SaveData {
   return {
-    version: 1,
+    version: 2,
     playerName: 'Savaşçı',
     rankPoints: 0,
     shards: 0,
@@ -47,7 +47,7 @@ export function createDefaultSave(): SaveData {
       screenShake: true,
       damageNumbers: true,
       mouseMove: true,
-      virtualJoystick: typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches === true,
+      virtualJoystick: true,
       autoPickUpgrades: true,
     },
   };
@@ -69,6 +69,9 @@ export function loadSaveData(): SaveData {
       ...defaults.settings,
       ...(parsed.settings ?? {}),
     };
+    if ((parsed.version ?? 1) < 2) {
+      settings.virtualJoystick = true;
+    }
 
     const unlocked: LoadoutId[] = Array.isArray(parsed.unlockedLoadouts) && parsed.unlockedLoadouts.length > 0
       ? Array.from(new Set(['vanguard' as LoadoutId, ...parsed.unlockedLoadouts]))
@@ -88,7 +91,7 @@ export function loadSaveData(): SaveData {
       parsed.equippedSkin && ownedSkins.includes(parsed.equippedSkin) ? parsed.equippedSkin : 'classic';
 
     return {
-      version: 1,
+      version: 2,
       playerName:
         typeof parsed.playerName === 'string' && parsed.playerName.trim().length > 0
           ? parsed.playerName.trim().slice(0, 16)
