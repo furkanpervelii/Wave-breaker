@@ -1,4 +1,5 @@
 import { INFINITE_OVERDRIVE_CARDS, rollUpgradeCards, SYNERGY_BONUSES, UPGRADE_CARDS } from '../data/cards';
+import { getBiomeById, getUltimateById } from '../data/content';
 import { getSkinById } from '../data/cosmetics';
 import { getLoadoutById } from '../data/loadouts';
 import {
@@ -22,6 +23,7 @@ import {
   SynergyTag,
   UpgradeCardDef,
   Vec2,
+  WeaponEvolutionId,
 } from '../types/game';
 import { AudioEngine } from './audio';
 
@@ -99,6 +101,11 @@ export class GameSimulation {
   public xp = 0;
   public xpToNext = 26;
   public rerollsLeft = 2;
+  public ultEnergy = 0;
+  public darkShieldTimer = 0;
+  public comboCount = 0;
+  public comboTimer = 0;
+  public weaponEvolution: WeaponEvolutionId = 'none';
 
   public pickedCards = new Map<string, number>();
   public synergyCounts: Record<SynergyTag, number> = { kinetic: 0, shock: 0, heavy: 0 };
@@ -294,6 +301,11 @@ export class GameSimulation {
     this.xp = 0;
     this.xpToNext = 31;
     this.rerollsLeft = 2 + this.saveData.armoryLevels.rerolls;
+    this.ultEnergy = 25;
+    this.darkShieldTimer = 0;
+    this.comboCount = 0;
+    this.comboTimer = 0;
+    this.weaponEvolution = 'none';
 
     this.pickedCards.clear();
     this.activatedSynergies.clear();
@@ -515,6 +527,83 @@ export class GameSimulation {
     return true;
   }
 
+  public getSelectedBiome() {
+    return getBiomeById(this.saveData.selectedBiome ?? 'obsidian');
+  }
+
+  public getSelectedUltimate() {
+    return getUltimateById(this.saveData.selectedUltimate ?? 'inferno');
+  }
+
+  public triggerWaveBreakerUltimate(): boolean {
+    if (this.phase !== 'playing' || this.ultEnergy < 100) return false;
+    this.ultEnergy = 0;
+    const ult = this.getSelectedUltimate();
+    const p = this.player;
+    const baseDmg = p.stats.damage;
+
+    this.triggerScreenShake(0.32, 10);
+    this.audio.playLevelUp();
+
+    if (ult.id === 'inferno') {
+      const radius = 380;
+      this.spawnShockwave(p.x, p.y, radius, '#ef4444', 5);
+      this.spawnParticles(p.x, p.y, 44, '#f97316', 320);
+      this.spawnFloatingText(p.x, p.y - 42, '🔥 INFERNO!', '#fb923c', 1.45);
+      this.audio.playExplosion();
+      for (const e of this.enemies.slice()) {
+        if (e.hp <= 0) continue;
+        if (Math.hypot(e.x - p.x, e.y - p.y) <= radius + e.radius) {
+          e.burnTimer = 4.2;
+          e.burnDps = baseDmg * 1.1;
+          this.damageEnemy(e, baseDmg * 2.2, true, p.x, p.y, 180);
+        }
+      }
+    } else if (ult.id === 'frost_breaker') {
+      const radius = 460;
+      this.spawnShockwave(p.x, p.y, radius, '#38bdf8', 5);
+      this.spawnParticles(p.x, p.y, 44, '#bae6fd', 280);
+      this.spawnFloatingText(p.x, p.y - 42, '❄️ FROST BREAKER!', '#7dd3fc', 1.45);
+      this.audio.playShock();
+      for (const e of this.enemies.slice()) {
+        if (e.hp <= 0) continue;
+        if (Math.hypot(e.x - p.x, e.y - p.y) <= radius + e.radius) {
+          e.freezeTimer = e.isBoss ? 1.8 : 3.8;
+          this.damageEnemy(e, baseDmg * 1.45, false, p.x, p.y, 90);
+        }
+      }
+    } else if (ult.id === 'thunderstorm') {
+      this.spawnShockwave(p.x, p.y, 320, '#facc15', 4.5);
+      this.spawnFloatingText(p.x, p.y - 42, '⚡ THUNDERSTORM!', '#fde047', 1.45);
+      this.audio.playShock();
+      const targets = this.enemies
+        .filter((e) => e.hp > 0)
+        .sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))
+        .slice(0, 14);
+      let prev: Vec2 = { x: p.x, y: p.y };
+      for (const target of targets) {
+        const midX = (prev.x + target.x) / 2 + (Math.random() - 0.5) * 34;
+        const midY = (prev.y + target.y) / 2 + (Math.random() - 0.5) * 34;
+        this.lightningArcs.push({
+          points: [prev, { x: midX, y: midY }, { x: target.x, y: target.y }],
+          color: '#fde047',
+          life: 0.28,
+          maxLife: 0.28,
+        });
+        prev = { x: target.x, y: target.y };
+        this.damageEnemy(target, baseDmg * 2.4, true, p.x, p.y, 120);
+      }
+    } else {
+      // dark_guardian
+      this.darkShieldTimer = 4.2;
+      this.spawnShockwave(p.x, p.y, 290, '#a855f7', 5);
+      this.spawnParticles(p.x, p.y, 38, '#c084fc', 260);
+      this.spawnFloatingText(p.x, p.y - 42, '🛡️ DARK GUARDIAN!', '#d8b4fe', 1.45);
+      this.triggerAreaBlast(p.x, p.y, 280, baseDmg * 2.5, '#a855f7', true);
+    }
+    return true;
+  }
+
   private checkSynergyUnlock(tag: SynergyTag): void {
     const count = this.synergyCounts[tag];
     const s = this.player.stats;
@@ -540,11 +629,29 @@ export class GameSimulation {
       if (tag === 'kinetic') {
         s.projectileCount += 1;
         s.critChance = Math.min(0.85, s.critChance + 0.1);
+        if (this.weaponEvolution === 'none') {
+          this.weaponEvolution = 'hyper_railcannon';
+          s.pierce += 2;
+          s.fireRate *= 1.15;
+          this.spawnFloatingText(this.player.x, this.player.y - 72, '⚡ EVRİM: HİPER-RAYLI TOP!', '#38bdf8', 1.45);
+        }
       } else if (tag === 'shock') {
         s.chainCount += 1;
+        if (this.weaponEvolution === 'none') {
+          this.weaponEvolution = 'storm_lance';
+          s.chainCount += 2;
+          s.damage *= 1.18;
+          this.spawnFloatingText(this.player.x, this.player.y - 72, '🌩️ EVRİM: FIRTINA MIZRAĞI!', '#c084fc', 1.45);
+        }
       } else if (tag === 'heavy') {
         s.blastRadius += 28;
         s.hpRegen += 1.0;
+        if (this.weaponEvolution === 'none') {
+          this.weaponEvolution = 'supernova_cannon';
+          s.blastRadius += 35;
+          s.damage *= 1.22;
+          this.spawnFloatingText(this.player.x, this.player.y - 72, '☄️ EVRİM: SÜPERNOVA TOPU!', '#fb923c', 1.45);
+        }
       }
       this.spawnFloatingText(this.player.x, this.player.y - 52, `${def.name.toUpperCase()} IV ZİRVE!`, def.color, 1.4);
     }
@@ -587,6 +694,11 @@ export class GameSimulation {
 
     this.runTimeSec += dt;
     this.waveTimer += dt;
+    if (this.darkShieldTimer > 0) this.darkShieldTimer = Math.max(0, this.darkShieldTimer - dt);
+    if (this.comboTimer > 0) {
+      this.comboTimer = Math.max(0, this.comboTimer - dt);
+      if (this.comboTimer === 0) this.comboCount = 0;
+    }
     if (this.waveBannerTimer > 0) {
       this.waveBannerTimer = Math.max(0, this.waveBannerTimer - dt);
     }
@@ -986,20 +1098,30 @@ export class GameSimulation {
     const count = s.projectileCount;
     const spreadStep = count > 1 ? Math.min(0.16, 0.42 / count) : 0;
     // Seviye atladıkça mermiler büyür (görsel + isabet alanı), en fazla 2.2 kat
-    const sizeMult = Math.min(2.2, 1 + (this.level - 1) * 0.07);
+    const sizeMult = Math.min(2.2, 1 + (this.level - 1) * 0.07) * (this.weaponEvolution !== 'none' ? 1.18 : 1);
+    const comboCritBonus = Math.min(0.22, Math.floor(this.comboCount / 3) * 0.015);
 
     for (let i = 0; i < count; i++) {
       const offset = (i - (count - 1) / 2) * spreadStep;
       const angle = baseAngle + offset;
-      const isCrit = Math.random() < s.critChance;
+      const isCrit = Math.random() < Math.min(0.95, s.critChance + comboCritBonus);
       const dmg = s.damage * (isCrit ? s.critMult : 1);
 
       const skin = getSkinById(this.saveData.equippedSkin);
+      const evoColor =
+        this.weaponEvolution === 'hyper_railcannon'
+          ? '#22d3ee'
+          : this.weaponEvolution === 'storm_lance'
+            ? '#d8b4fe'
+            : this.weaponEvolution === 'supernova_cannon'
+              ? '#fb923c'
+              : '';
       const projColor = isCrit
         ? '#fde047'
-        : skin.isRainbow
-          ? `hsl(${(performance.now() * 0.25 + i * 32) % 360}, 92%, 66%)`
-          : skin.projectileColor || p.color;
+        : evoColor ||
+          (skin.isRainbow
+            ? `hsl(${(performance.now() * 0.25 + i * 32) % 360}, 92%, 66%)`
+            : skin.projectileColor || p.color);
 
       const sx = p.x + Math.cos(angle) * (p.radius * this.getPlayerVisualScale() + 6);
       const sy = p.y + Math.sin(angle) * (p.radius * this.getPlayerVisualScale() + 6);
@@ -1238,6 +1360,21 @@ export class GameSimulation {
       const e = this.enemies[i];
       if (e.hitFlashTimer > 0) e.hitFlashTimer = Math.max(0, e.hitFlashTimer - dt);
       if (e.slowTimer > 0) e.slowTimer = Math.max(0, e.slowTimer - dt);
+      if (e.burnTimer && e.burnTimer > 0) {
+        e.burnTimer = Math.max(0, e.burnTimer - dt);
+        e.hp -= (e.burnDps ?? 15) * dt;
+        if (Math.random() < 0.22) this.spawnParticles(e.x, e.y, 1, '#f97316', 65);
+        if (e.hp <= 0) {
+          this.killEnemy(e);
+          continue;
+        }
+      }
+      if (e.freezeTimer && e.freezeTimer > 0) {
+        e.freezeTimer = Math.max(0, e.freezeTimer - dt);
+        e.vx *= 0.8;
+        e.vy *= 0.8;
+        continue;
+      }
 
       const speedMult = e.slowTimer > 0 ? 0.65 : 1;
       const dx = p.x - e.x;
@@ -1560,6 +1697,12 @@ export class GameSimulation {
     }
 
     this.kills += 1;
+    this.comboCount += 1;
+    this.comboTimer = 3.2;
+    this.ultEnergy = Math.min(100, this.ultEnergy + (e.isBoss ? 30 : e.isElite ? 12 : 5));
+    if (this.comboCount === 10 || this.comboCount === 25 || this.comboCount === 50 || this.comboCount === 100) {
+      this.spawnFloatingText(this.player.x, this.player.y - 44, `🔥 ${this.comboCount}x KOMBO!`, '#fbbf24', 1.3);
+    }
     if (e.isBoss) this.bossesKilledInRun += 1;
     if (e.isFinal) this.megaBossesKilledInRun += 1;
     this.spawnParticles(e.x, e.y, e.isBoss ? 32 : 10, e.color, e.isBoss ? 290 : 170);
@@ -1616,7 +1759,7 @@ export class GameSimulation {
 
   private damagePlayer(amount: number): void {
     const p = this.player;
-    if (this.phase !== 'playing' || p.invulnTimer > 0) return;
+    if (this.phase !== 'playing' || p.invulnTimer > 0 || this.darkShieldTimer > 0) return;
 
     p.stats.hp = Math.max(0, p.stats.hp - amount);
     p.invulnTimer = this.getDifficultyConfig().invulnSec;
@@ -1954,6 +2097,10 @@ export class GameSimulation {
       hp: Math.ceil(p.stats.hp),
       maxHp: Math.ceil(p.stats.maxHp),
       dashReadyRatio: p.stats.dashCooldown > 0 ? 1 - p.dashCooldownTimer / p.stats.dashCooldown : 1,
+      ultEnergy: Math.floor(this.ultEnergy),
+      ultId: this.saveData.selectedUltimate ?? 'inferno',
+      comboCount: this.comboCount,
+      weaponEvolution: this.weaponEvolution,
       rerollsLeft: this.rerollsLeft,
       synergyCounts: { ...this.synergyCounts },
       waveBanner:

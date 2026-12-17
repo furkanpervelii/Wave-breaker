@@ -1,4 +1,5 @@
 import { SYNERGY_BONUSES } from '../data/cards';
+import { BIOMES, getUltimateById, I18N, SEASONAL_REWARDS, ULTIMATES } from '../data/content';
 import { ALL_SKINS_VIP_PRODUCT, getSkinById, REMOVE_ADS_PRODUCT, SKINS } from '../data/cosmetics';
 import { ARMORY_UPGRADES, getArmoryUpgradeCost, LOADOUTS } from '../data/loadouts';
 import {
@@ -65,7 +66,7 @@ export class UIController {
   private armoryReturnPhase: 'title' | 'gameover' = 'title';
   private settingsReturnPhase: 'title' | 'paused' = 'title';
   private activeArmoryTab: 'upgrades' | 'loadouts' | 'store' = 'upgrades';
-  private activeQuestTab: 'daily' | 'weekly' | 'achievements' = 'daily';
+  private activeQuestTab: 'daily' | 'weekly' | 'achievements' | 'season' = 'daily';
   private activeSkinFilter: SkinFilter = 'all';
   private lastSynergyKey = '';
   private lastGuideTipKey = '';
@@ -173,6 +174,38 @@ export class UIController {
     this.hudDashFill.style.width = `${dashPct}%`;
     this.hudDashFill.classList.toggle('ready', dashPct >= 99.5);
     this.btnMobileDash.classList.toggle('ready', dashPct >= 99.5);
+
+    // Wave Breaker Özel Saldırı barı
+    const ult = getUltimateById(snap.ultId);
+    const ultReady = snap.ultEnergy >= 100;
+    const ultBtn = document.getElementById('btn-ult-hud')!;
+    document.getElementById('hud-ult-name')!.textContent = `${ult.icon} ${ult.name.toUpperCase()}`;
+    document.getElementById('hud-ult-pct')!.textContent = ultReady ? (this.save.language === 'en' ? 'READY! (Q)' : 'HAZIR! (Q)') : `${snap.ultEnergy}/100`;
+    (document.getElementById('hud-ult-fill') as HTMLElement).style.width = `${snap.ultEnergy}%`;
+    ultBtn.classList.toggle('ready', ultReady);
+
+    const mobUltBtn = document.getElementById('btn-mobile-ult')!;
+    document.getElementById('mobile-ult-icon')!.textContent = ult.icon;
+    document.getElementById('mobile-ult-label')!.textContent = ultReady ? 'HAZIR!' : `${snap.ultEnergy}%`;
+    mobUltBtn.classList.toggle('ready', ultReady);
+
+    // Kombo & Silah Evrimi rozetleri
+    const comboEl = document.getElementById('hud-combo')!;
+    comboEl.classList.toggle('hidden', snap.comboCount < 3);
+    if (snap.comboCount >= 3) {
+      comboEl.textContent = `🔥 ${snap.comboCount}x ${this.save.language === 'en' ? 'COMBO' : 'KOMBO'}`;
+    }
+
+    const evoEl = document.getElementById('hud-evo')!;
+    evoEl.classList.toggle('hidden', snap.weaponEvolution === 'none');
+    if (snap.weaponEvolution !== 'none') {
+      evoEl.textContent =
+        snap.weaponEvolution === 'hyper_railcannon'
+          ? '⚡ HİPER-RAYLI'
+          : snap.weaponEvolution === 'storm_lance'
+            ? '🌩️ FIRTINA MIZRAĞI'
+            : '☄️ SÜPERNOVA';
+    }
 
     const xpPct = Math.max(0, Math.min(100, (snap.xp / Math.max(1, snap.xpToNext)) * 100));
     this.hudXpFill.style.width = `${xpPct}%`;
@@ -410,6 +443,8 @@ export class UIController {
     this.updateMuteButtons();
     this.syncAdBanners();
     this.syncQuestsBadge();
+    this.applyLanguage();
+    this.renderBiomesAndUltimates();
 
     const isFirstTime = this.save.bestRun.totalRuns === 0 && this.save.unlockedLoadouts.length <= 1;
     const compactStart = isFirstTime && !this.showAdvancedModes;
@@ -476,9 +511,85 @@ export class UIController {
     }
   }
 
+  private applyLanguage(): void {
+    const lang = this.save.language ?? 'tr';
+    const t = I18N[lang];
+    document.getElementById('btn-lang-toggle')!.textContent = lang === 'en' ? '🇬🇧 EN' : '🇹🇷 TR';
+    const setText = (sel: string, val: string) => {
+      const el = document.querySelector(sel);
+      if (el) el.textContent = val;
+    };
+    setText('#screen-title .brand-kicker', t.brandKicker);
+    setText('#screen-title .brand-title', t.brandTitle);
+    setText('#screen-title .brand-sub', t.brandSub);
+    setText('#btn-start-run', t.playBtn);
+    setText('#btn-armory-open', t.armoryBtn);
+    setText('#btn-store-open', t.storeBtn);
+    setText('#btn-settings-open', t.settingsBtn);
+    setText('#lbl-select-loadout', t.selectLoadout);
+    setText('#lbl-biome-title', `🗺️ ${t.biomeTitle}`);
+    setText('#lbl-ultimate-title', `${t.ultimateTitle} (Q)`);
+    setText('#tab-q-daily', t.tabDaily);
+    setText('#tab-q-weekly', t.tabWeekly);
+    setText('#tab-q-ach', t.tabAch);
+    setText('#tab-q-season', t.tabSeason);
+    setText('#screen-quests h2', t.questsTitle);
+    setText('#screen-armory h2', t.armoryTitle);
+    setText('#screen-settings h2', t.settingsTitle);
+    setText('#screen-pause h2', t.pauseTitle);
+    setText('#btn-resume', t.resumeBtn);
+    setText('#btn-quit-run', t.quitBtn);
+  }
+
+  private renderBiomesAndUltimates(): void {
+    const lang = this.save.language ?? 'tr';
+    const ultWrap = document.getElementById('ultimate-picker')!;
+    ultWrap.innerHTML = '';
+    for (const u of ULTIMATES) {
+      const active = (this.save.selectedUltimate ?? 'inferno') === u.id;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `ult-card ${active ? 'active' : ''}`;
+      btn.style.setProperty('--ult-color', u.color);
+      btn.innerHTML = `
+        <div class="ult-card-head"><span>${u.icon}</span> <strong>${u.name}</strong></div>
+        <div class="ult-card-desc">${lang === 'en' ? u.descEn : u.descTr}</div>
+      `;
+      btn.addEventListener('click', () => {
+        this.save.selectedUltimate = u.id;
+        persistSaveData(this.save);
+        this.actions.onSaveChanged(this.save);
+        this.renderBiomesAndUltimates();
+      });
+      ultWrap.appendChild(btn);
+    }
+
+    const biomeWrap = document.getElementById('biome-picker')!;
+    biomeWrap.innerHTML = '';
+    for (const b of BIOMES) {
+      const active = (this.save.selectedBiome ?? 'obsidian') === b.id;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `biome-pill ${active ? 'active' : ''}`;
+      btn.textContent = `${b.icon} ${lang === 'en' ? b.nameEn : b.nameTr}`;
+      btn.addEventListener('click', () => {
+        this.save.selectedBiome = b.id;
+        persistSaveData(this.save);
+        this.actions.onSaveChanged(this.save);
+        this.renderBiomesAndUltimates();
+      });
+      biomeWrap.appendChild(btn);
+    }
+  }
+
   private syncQuestsBadge(): void {
     const badge = document.getElementById('quests-badge')!;
-    const ready = countClaimableRewards(this.save);
+    let ready = countClaimableRewards(this.save);
+    for (const sr of SEASONAL_REWARDS) {
+      if (!this.save.quests.claimedSeasonRewards.includes(sr.id) && this.save.rankPoints >= sr.pointsRequired) {
+        ready += 1;
+      }
+    }
     badge.textContent = String(ready);
     badge.classList.toggle('hidden', ready <= 0);
   }
@@ -502,12 +613,64 @@ export class UIController {
     const tabD = document.getElementById('tab-q-daily')!;
     const tabW = document.getElementById('tab-q-weekly')!;
     const tabA = document.getElementById('tab-q-ach')!;
+    const tabS = document.getElementById('tab-q-season')!;
     tabD.classList.toggle('active', this.activeQuestTab === 'daily');
     tabW.classList.toggle('active', this.activeQuestTab === 'weekly');
     tabA.classList.toggle('active', this.activeQuestTab === 'achievements');
+    tabS.classList.toggle('active', this.activeQuestTab === 'season');
 
     const infoEl = document.getElementById('quests-period-info')!;
     const listEl = document.getElementById('quests-list')!;
+
+    if (this.activeQuestTab === 'season') {
+      const lang = this.save.language ?? 'tr';
+      const league = getLeagueInfo(this.save.rankPoints);
+      infoEl.innerHTML = `<span>🏆 Sezon 1 · Lig: <strong style="color:${league.color}">${league.name}</strong></span><span>Kupa Puanı: <strong>${formatNum(this.save.rankPoints)}</strong></span>`;
+      listEl.innerHTML = '';
+      for (const sr of SEASONAL_REWARDS) {
+        const progress = Math.min(sr.pointsRequired, this.save.rankPoints);
+        const pct = Math.min(100, Math.round((progress / sr.pointsRequired) * 100));
+        const claimed = this.save.quests.claimedSeasonRewards.includes(sr.id);
+        const ready = !claimed && this.save.rankPoints >= sr.pointsRequired;
+        const card = document.createElement('div');
+        card.className = `quest-card ${ready ? 'quest-ready' : claimed ? 'quest-claimed' : ''}`;
+        card.innerHTML = `
+          <div class="quest-main">
+            <div class="quest-head">
+              <span class="quest-title" style="color:${sr.color}">🏆 ${lang === 'en' ? sr.leagueEn : sr.leagueTr}</span>
+              <span class="mono quest-progress-text">${formatNum(progress)} / ${formatNum(sr.pointsRequired)} 🏆</span>
+            </div>
+            <div class="quest-desc">${lang === 'en' ? 'Reach this Ranked tier in Season 1 to claim seasonal loot.' : 'Sezon 1\'de bu Ranked ligine ulaş ve sezon ödülünü al.'}</div>
+            <div class="quest-bar-track"><div class="quest-bar-fill" style="width:${pct}%"></div></div>
+            <div class="quest-rewards">
+              <span class="quest-reward-pill">+${formatNum(sr.rewardShards)} ◆</span>
+              <span class="quest-reward-pill">+${formatNum(sr.rewardBlueStones)} 💠</span>
+            </div>
+          </div>
+          <div class="quest-action">
+            ${
+              claimed
+                ? '<span class="quest-done-tag">ALINDI ✔</span>'
+                : `<button type="button" class="quest-claim-btn" ${ready ? '' : 'disabled'}>${ready ? 'ÖDÜLÜ AL' : `%${pct}`}</button>`
+            }
+          </div>
+        `;
+        if (ready) {
+          card.querySelector('.quest-claim-btn')!.addEventListener('click', () => {
+            this.save.quests.claimedSeasonRewards.push(sr.id);
+            this.save.shards += sr.rewardShards;
+            this.save.blueStones += sr.rewardBlueStones;
+            persistSaveData(this.save);
+            this.actions.onSaveChanged(this.save);
+            this.renderQuests();
+            this.renderHub();
+          });
+        }
+        listEl.appendChild(card);
+      }
+      this.syncQuestsBadge();
+      return;
+    }
 
     let defs: QuestDef[];
     let claimedList: string[];
@@ -556,7 +719,8 @@ export class UIController {
         </div>
       `;
       if (ready) {
-        card.querySelector('.quest-claim-btn')!.addEventListener('click', () => this.claimQuest(this.activeQuestTab, q));
+        const claimKind = this.activeQuestTab as 'daily' | 'weekly' | 'achievements';
+        card.querySelector('.quest-claim-btn')!.addEventListener('click', () => this.claimQuest(claimKind, q));
       }
       listEl.appendChild(card);
     }
@@ -1235,6 +1399,16 @@ export class UIController {
     document.getElementById('tab-q-ach')!.addEventListener('click', () => {
       this.activeQuestTab = 'achievements';
       this.renderQuests();
+    });
+    document.getElementById('tab-q-season')!.addEventListener('click', () => {
+      this.activeQuestTab = 'season';
+      this.renderQuests();
+    });
+    document.getElementById('btn-lang-toggle')!.addEventListener('click', () => {
+      this.save.language = this.save.language === 'en' ? 'tr' : 'en';
+      persistSaveData(this.save);
+      this.actions.onSaveChanged(this.save);
+      this.renderHub();
     });
     document.getElementById('btn-summary-armory')!.addEventListener('click', () => this.openArmory('gameover', 'upgrades'));
     document.getElementById('btn-armory-close')!.addEventListener('click', () => this.closeArmory());

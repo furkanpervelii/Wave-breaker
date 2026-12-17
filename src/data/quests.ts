@@ -54,6 +54,7 @@ export function createDefaultQuestProgress(): QuestProgressState {
       megaBossesKilled: 0,
     },
     claimedAchievements: [],
+    claimedSeasonRewards: [],
   };
 }
 

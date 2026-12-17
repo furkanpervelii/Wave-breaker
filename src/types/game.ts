@@ -4,6 +4,10 @@ export type GamePhase = 'title' | 'playing' | 'levelup' | 'paused' | 'gameover';
 export type EnemyKind = 'swarmer' | 'bruiser' | 'spitter' | 'dasher' | 'warden';
 export type BossArchetype = 'iron_warden' | 'storm_oracle' | 'hive_queen' | 'omega_titan';
 export type DifficultyMode = 'easy' | 'normal' | 'hard';
+export type BiomeId = 'obsidian' | 'volcano' | 'glacier' | 'cyber';
+export type UltimateId = 'inferno' | 'frost_breaker' | 'thunderstorm' | 'dark_guardian';
+export type WeaponEvolutionId = 'none' | 'hyper_railcannon' | 'storm_lance' | 'supernova_cannon';
+export type Language = 'tr' | 'en';
 
 export interface Vec2 {
   x: number;
@@ -178,12 +182,16 @@ export interface QuestProgressState {
   claimedWeekly: string[];
   lifetime: LifetimeStats;
   claimedAchievements: string[];
+  claimedSeasonRewards: string[];
 }
 
 export interface SaveData {
   version: number;
   playerName: string;
+  language: Language;
   difficulty: DifficultyMode;
+  selectedBiome: BiomeId;
+  selectedUltimate: UltimateId;
   rankPoints: number;
   shards: number;
   blueStones: number;
@@ -283,6 +291,9 @@ export interface EnemyEntity {
   color: string;
   hitFlashTimer: number;
   slowTimer: number;
+  freezeTimer?: number;
+  burnTimer?: number;
+  burnDps?: number;
   aiTimer: number;
   aiState: 'chase' | 'telegraph' | 'charge' | 'recover';
   telegraphAngle: number;
@@ -456,6 +467,10 @@ export interface HudSnapshot {
   hp: number;
   maxHp: number;
   dashReadyRatio: number; // 0..1
+  ultEnergy: number; // 0..100
+  ultId: UltimateId;
+  comboCount: number;
+  weaponEvolution: WeaponEvolutionId;
   rerollsLeft: number;
   synergyCounts: Record<SynergyTag, number>;
   waveBanner: { sub: string; title: string; alpha: number } | null;

@@ -51,7 +51,7 @@ export class CanvasRenderer {
     ctx.save();
     ctx.translate(camOffsetX, camOffsetY);
 
-    this.drawArenaFloor(ctx);
+    this.drawArenaFloor(ctx, sim);
     this.drawShockwaves(ctx, sim);
     this.drawPickups(ctx, sim);
     this.drawAfterimages(ctx, sim);
@@ -86,9 +86,24 @@ export class CanvasRenderer {
     ctx.fillRect(0, 0, w, h);
   }
 
-  private drawArenaFloor(ctx: CanvasRenderingContext2D): void {
-    // Arena interior slate surface
-    ctx.fillStyle = '#0c1320';
+  private drawArenaFloor(ctx: CanvasRenderingContext2D, sim: GameSimulation): void {
+    const biome = sim.getSelectedBiome();
+    // Arena interior biome surface
+    ctx.fillStyle = biome.bgColor;
+    ctx.fillRect(0, 0, ARENA_WIDTH, ARENA_HEIGHT);
+
+    // Subtle biome ambient radial glow
+    const centerGlow = ctx.createRadialGradient(
+      ARENA_WIDTH / 2,
+      ARENA_HEIGHT / 2,
+      80,
+      ARENA_WIDTH / 2,
+      ARENA_HEIGHT / 2,
+      700
+    );
+    centerGlow.addColorStop(0, biome.ambientGlow);
+    centerGlow.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = centerGlow;
     ctx.fillRect(0, 0, ARENA_WIDTH, ARENA_HEIGHT);
 
     // Subtle geometric grid
@@ -226,9 +241,27 @@ export class CanvasRenderer {
       ctx.save();
       ctx.translate(e.x, e.y);
 
-      const fill = e.hitFlashTimer > 0 ? '#ffffff' : e.slowTimer > 0 ? '#a5f3fc' : e.color;
+      const fill =
+        e.hitFlashTimer > 0
+          ? '#ffffff'
+          : e.freezeTimer && e.freezeTimer > 0
+            ? '#7dd3fc'
+            : e.burnTimer && e.burnTimer > 0
+              ? '#fb923c'
+              : e.slowTimer > 0
+                ? '#a5f3fc'
+                : e.color;
       ctx.fillStyle = fill;
-      ctx.strokeStyle = e.hitFlashTimer > 0 ? '#ffffff' : e.isElite ? '#fbbf24' : 'rgba(15, 23, 42, 0.85)';
+      ctx.strokeStyle =
+        e.hitFlashTimer > 0
+          ? '#ffffff'
+          : e.freezeTimer && e.freezeTimer > 0
+            ? '#e0f2fe'
+            : e.burnTimer && e.burnTimer > 0
+              ? '#ef4444'
+              : e.isElite
+                ? '#fbbf24'
+                : 'rgba(15, 23, 42, 0.85)';
       ctx.lineWidth = e.isElite ? 3 : 2.2;
 
       this.traceEnemyShape(ctx, e);

@@ -1,5 +1,5 @@
 import { createDefaultQuestProgress, createEmptyPeriodStats, syncQuestPeriods } from '../data/quests';
-import { ArmoryUpgradeId, DifficultyMode, LoadoutId, QuestProgressState, SaveData, Settings, SkinId } from '../types/game';
+import { ArmoryUpgradeId, BiomeId, DifficultyMode, Language, LoadoutId, QuestProgressState, SaveData, Settings, SkinId, UltimateId } from '../types/game';
 
 const STORAGE_KEY = 'dalga_kirici_save_v1';
 
@@ -7,7 +7,10 @@ export function createDefaultSave(): SaveData {
   return {
     version: 2,
     playerName: 'Savaşçı',
+    language: 'tr',
     difficulty: 'normal',
+    selectedBiome: 'obsidian',
+    selectedUltimate: 'inferno',
     rankPoints: 0,
     shards: 0,
     blueStones: 0,
@@ -99,6 +102,18 @@ export function loadSaveData(): SaveData {
         ? parsed.difficulty
         : 'normal';
 
+    const language: Language = parsed.language === 'en' ? 'en' : 'tr';
+    const selectedBiome: BiomeId =
+      parsed.selectedBiome === 'volcano' || parsed.selectedBiome === 'glacier' || parsed.selectedBiome === 'cyber'
+        ? parsed.selectedBiome
+        : 'obsidian';
+    const selectedUltimate: UltimateId =
+      parsed.selectedUltimate === 'frost_breaker' ||
+      parsed.selectedUltimate === 'thunderstorm' ||
+      parsed.selectedUltimate === 'dark_guardian'
+        ? parsed.selectedUltimate
+        : 'inferno';
+
     const pq = parsed.quests;
     const defaultQuests = createDefaultQuestProgress();
     const quests: QuestProgressState = pq
@@ -111,6 +126,7 @@ export function loadSaveData(): SaveData {
           claimedWeekly: Array.isArray(pq.claimedWeekly) ? pq.claimedWeekly : [],
           lifetime: { ...defaultQuests.lifetime, ...(pq.lifetime ?? {}) },
           claimedAchievements: Array.isArray(pq.claimedAchievements) ? pq.claimedAchievements : [],
+          claimedSeasonRewards: Array.isArray(pq.claimedSeasonRewards) ? pq.claimedSeasonRewards : [],
         }
       : defaultQuests;
 
@@ -120,7 +136,10 @@ export function loadSaveData(): SaveData {
         typeof parsed.playerName === 'string' && parsed.playerName.trim().length > 0
           ? parsed.playerName.trim().slice(0, 16)
           : 'Savaşçı',
+      language,
       difficulty,
+      selectedBiome,
+      selectedUltimate,
       rankPoints:
         typeof parsed.rankPoints === 'number' && Number.isFinite(parsed.rankPoints)
           ? Math.max(0, Math.floor(parsed.rankPoints))

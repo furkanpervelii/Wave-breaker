@@ -126,6 +126,17 @@
               </div>
             </div>
 
+            <button id="btn-ult-hud" type="button" class="hud-ult-btn" title="Özel Saldırı (Q / E)">
+              <div class="hud-ult-top">
+                <span id="hud-ult-name">🔥 INFERNO</span>
+                <span id="hud-ult-pct" class="mono">0/100</span>
+              </div>
+              <div class="hud-ult-track"><div id="hud-ult-fill" class="hud-ult-fill"></div></div>
+            </button>
+
+            <span id="hud-combo" class="combo-badge hidden">🔥 0x KOMBO</span>
+            <span id="hud-evo" class="evo-badge hidden"></span>
+
             <div id="hud-synergies" class="synergy-chips"></div>
           </div>
 
@@ -143,10 +154,16 @@
               <div id="joystick-knob" class="joystick-knob"></div>
             </div>
           </div>
-          <button id="btn-mobile-dash" type="button" class="mobile-dash-btn ready" aria-label="Atılma">
-            <span class="mobile-dash-icon">⚡</span>
-            <span class="mobile-dash-label">ATILMA</span>
-          </button>
+          <div class="mobile-action-stack">
+            <button id="btn-mobile-ult" type="button" class="mobile-ult-btn" aria-label="Özel Saldırı">
+              <span id="mobile-ult-icon" class="mobile-dash-icon">🔥</span>
+              <span id="mobile-ult-label" class="mobile-dash-label">0%</span>
+            </button>
+            <button id="btn-mobile-dash" type="button" class="mobile-dash-btn ready" aria-label="Atılma">
+              <span class="mobile-dash-icon">⚡</span>
+              <span class="mobile-dash-label">ATILMA</span>
+            </button>
+          </div>
         </div>
       </div>
 
@@ -175,6 +192,7 @@
                 <span id="hub-blue-stones" class="mono">0</span>
                 <span class="blue-label">MAVİ TAŞ</span>
               </div>
+              <button id="btn-lang-toggle" class="ghost-btn" title="Dil / Language">🇹🇷 TR</button>
               <button id="btn-settings-open" class="ghost-btn" title="Ayarlar">⚙ Ayarlar</button>
               <button id="btn-mute-hub" class="ghost-btn" title="Sesi Aç/Kapat">🔊 Ses</button>
             </div>
@@ -182,8 +200,14 @@
 
           <div class="hub-grid">
             <section class="hub-section">
-              <div class="section-title">DONANIM SEÇ</div>
+              <div id="lbl-select-loadout" class="section-title">DONANIM SEÇ</div>
               <div id="loadout-list" class="loadout-list"></div>
+
+              <div id="lbl-ultimate-title" class="section-title" style="margin-top: 12px;">⚡ WAVE BREAKER ÖZEL SALDIRI (Q)</div>
+              <div id="ultimate-picker" class="ult-grid"></div>
+
+              <div id="lbl-biome-title" class="section-title" style="margin-top: 12px;">🗺️ HARİTA / BİYOM</div>
+              <div id="biome-picker" class="biome-picker"></div>
             </section>
 
             <section class="hub-section hub-side">
@@ -311,6 +335,7 @@
             <button id="tab-q-daily" class="tab-btn active">📅 Günlük Görevler</button>
             <button id="tab-q-weekly" class="tab-btn">🔥 Haftalık Mücadeleler</button>
             <button id="tab-q-ach" class="tab-btn">🏅 Başarımlar &amp; Açılabilirler</button>
+            <button id="tab-q-season" class="tab-btn">🏆 Sezon 1 Ödülleri</button>
           </div>
 
           <div id="quests-period-info" class="armory-summary-bar"></div>
