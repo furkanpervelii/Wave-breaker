@@ -297,8 +297,26 @@ for (const fp of FREE_PATTERNS) {
   }
 }
 
-// ==================== 3. 200 ÜCRETLİ MAĞAZA SKİNİ (10 TEMA x 20 DESEN) ====================
-const PAID_SKINS: SkinDef[] = [];
+// ==================== 3. 200+ ÜCRETLİ MAĞAZA SKİNİ (ÖZEL SERİ + 10 TEMA x 20 DESEN) ====================
+const PAID_SKINS: SkinDef[] = [
+  {
+    id: 'paid_gta6_vice',
+    category: 'paid',
+    name: '🌴 GTA 6 · Vice Neon',
+    subtitle: 'Leonida Gün Batımı Özel Seri',
+    bodyColor: '#ff2e97',
+    accentColor: '#00f0ff',
+    trailColor: '#ff8c42',
+    projectileColor: '#ff4fd8',
+    pattern: 'plasma',
+    swatchCss:
+      'background: linear-gradient(135deg, #ff2e97 0%, #ff8c42 42%, #fde047 62%, #00f0ff 100%);',
+    priceTry: '₺99,99',
+    productId: 'iap_paid_gta6_vice',
+    bonusHp: 195,
+    bonusDamagePct: 55,
+  },
+];
 
 const PAID_THEMES: Array<{
   key: string;
