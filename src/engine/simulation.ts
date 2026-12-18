@@ -219,8 +219,8 @@ export class GameSimulation {
       (skin.bonusHp ?? 0);
     const skinDmgMult = 1 + (skin.bonusDamagePct ?? 0) / 100;
     const damageMult =
-      0.6 * (1 + lv.firepower * 0.15) * (apex ? 2.2 : 1) * (cosmic ? 3.5 : 1) * (eternal ? 5 : 1) * skinDmgMult;
-    const fireRateMult = 0.4 * (1 + (lv.rapid_core ?? 0) * 0.12) * (cosmic ? 1.4 : 1) * (eternal ? 1.6 : 1);
+      0.2 * (1 + lv.firepower * 0.15) * (apex ? 2.2 : 1) * (cosmic ? 3.5 : 1) * (eternal ? 5 : 1) * skinDmgMult;
+    const fireRateMult = 0.2 * (1 + (lv.rapid_core ?? 0) * 0.12) * (cosmic ? 1.4 : 1) * (eternal ? 1.6 : 1);
     const speedMult = 1 + lv.agility * 0.07;
     const dashCdMult = Math.max(0.35, (1 - lv.agility * 0.05) * (apex ? 0.5 : 1));
     const goldenMult = 1 + (lv.golden_surge ?? 0);
