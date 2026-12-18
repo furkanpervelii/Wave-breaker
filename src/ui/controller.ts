@@ -19,6 +19,7 @@ import {
   syncQuestPeriods,
   WEEKLY_CHALLENGES,
 } from '../data/quests';
+import { registerGameFinisher } from '../engine/finishers';
 import { persistSaveData, resetSaveData } from '../engine/storage';
 import {
   ArmoryUpgradeId,
@@ -170,7 +171,7 @@ export class UIController {
   }
 
   public updateHud(snap: HudSnapshot): void {
-    this.hudWaveNum.textContent = String(snap.wave);
+    this.hudWaveNum.textContent = `${snap.wave}/100`;
     this.hudTimer.textContent = formatTime(snap.timeSec);
     this.hudKills.textContent = String(snap.kills);
     this.hudShards.textContent = formatNum(snap.shardsInRun);
@@ -397,11 +398,25 @@ export class UIController {
     const t = I18N[lang];
     document.getElementById('gameover-kicker')!.textContent = isRanked
       ? `RANKED #${this.lastRankedRank || '-'} (+${cupDelta} 🏆)`
-      : t.gameoverKicker;
+      : summary.victory
+        ? t.victoryKicker
+        : t.gameoverKicker;
     document.getElementById('gameover-title')!.textContent =
-      isRanked && this.lastRankedRank === 1 ? '👑 #1 RANKED!' : t.gameoverTitle;
+      isRanked && this.lastRankedRank === 1
+        ? '👑 #1 RANKED!'
+        : summary.victory
+          ? t.victoryTitle
+          : t.gameoverTitle;
     const causeEl = document.getElementById('gameover-death-cause')!;
-    if (!summary.victory && summary.deathCause) {
+    causeEl.classList.remove('victory-finisher-badge');
+    if (summary.victory) {
+      causeEl.classList.add('victory-finisher-badge');
+      causeEl.textContent = t.victoryFinisherRank.replace('{n}', '...');
+      causeEl.classList.remove('hidden');
+      void registerGameFinisher().then((finisherNum) => {
+        causeEl.textContent = t.victoryFinisherRank.replace('{n}', formatNum(finisherNum));
+      });
+    } else if (summary.deathCause) {
       causeEl.textContent = `${t.deathCausePrefix} ${summary.deathCause}`;
       causeEl.classList.remove('hidden');
     } else {

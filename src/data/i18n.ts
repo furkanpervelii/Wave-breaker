@@ -87,9 +87,12 @@ export interface I18nDict {
   rarityEpic: string;
   synergies: Record<SynergyTag, string>;
 
-  // Game Over
+  // Game Over & Victory
   gameoverKicker: string;
   gameoverTitle: string;
+  victoryKicker: string;
+  victoryTitle: string;
+  victoryFinisherRank: string; // e.g. "🏆 Congratulations! You are player #{n} to beat Wave 100!"
   deathCausePrefix: string;
   statWave: string;
   statTime: string;
@@ -200,7 +203,7 @@ export interface I18nDict {
 }
 
 const EN_BASE: I18nDict = {
-  brandKicker: 'ARENA SURVIVAL ROGUELIKE · ENDLESS MODE',
+  brandKicker: 'ARENA SURVIVAL ROGUELIKE · 100-WAVE MODE',
   brandTitle: 'WAVE BREAKER',
   brandSub: 'SHATTER THE SWARM · EVOLVE WEAPONS · SURVIVE',
   playBtn: '▶ PLAY',
@@ -285,6 +288,9 @@ const EN_BASE: I18nDict = {
   synergies: { kinetic: 'Kinetic', shock: 'Shock', heavy: 'Heavy' },
   gameoverKicker: 'RUN COMPLETE',
   gameoverTitle: 'WAVE BREAKER FELL',
+  victoryKicker: '🏆 100 / 100 WAVES CLEARED!',
+  victoryTitle: 'CONGRATULATIONS! YOU BEAT THE GAME!',
+  victoryFinisherRank: '🏆 Congratulations! You are the #{n} player to beat the game!',
   deathCausePrefix: '☠ Defeated by:',
   statWave: 'WAVE REACHED',
   statTime: 'SURVIVED',
@@ -403,7 +409,7 @@ function makeLang(overrides: Partial<I18nDict>): I18nDict {
 
 export const I18N: Record<Language, I18nDict> = {
   tr: makeLang({
-    brandKicker: 'ARENA HAYATTA KALMA ROGUELIKE · SONSUZ MOD',
+    brandKicker: 'ARENA HAYATTA KALMA ROGUELIKE · 100 DALGA MODU',
     brandTitle: 'DALGA KIRICI',
     brandSub: 'SÜRÜYÜ YAR · SİLAH EVRİMİ · HAYATTA KAL',
     playBtn: '▶ OYNA',
@@ -488,6 +494,9 @@ export const I18N: Record<Language, I18nDict> = {
     synergies: { kinetic: 'Kinetik', shock: 'Şok', heavy: 'Ağır' },
     gameoverKicker: 'KOŞU TAMAMLANDI',
     gameoverTitle: 'DALGA KIRICI DÜŞTÜ',
+    victoryKicker: '🏆 100 / 100 DALGA TAMAMLANDI!',
+    victoryTitle: 'TEBRİKLER! OYUNU BİTİRDİN!',
+    victoryFinisherRank: '🏆 Tebrikler! Oyunu bitiren {n}. kişisiniz!',
     deathCausePrefix: '☠ Ölüm Nedeni:',
     statWave: 'ULAŞILAN DALGA',
     statTime: 'HAYATTA KALMA',
@@ -595,7 +604,7 @@ export const I18N: Record<Language, I18nDict> = {
   }),
   en: EN_BASE,
   ru: makeLang({
-    brandKicker: 'АРЕНА ВЫЖИВАНИЯ ROGUELIKE · БЕСКОНЕЧНЫЙ РЕЖИМ',
+    brandKicker: 'АРЕНА ВЫЖИВАНИЯ ROGUELIKE · РЕЖИМ 100 ВОЛН',
     brandSub: 'КРУШИ РОЙ · ЭВОЛЮЦИЯ ОРУЖИЯ · ВЫЖИВАЙ',
     playBtn: '▶ ИГРАТЬ',
     armoryBtn: '⚔ АРСЕНАЛ',
@@ -679,6 +688,9 @@ export const I18N: Record<Language, I18nDict> = {
     synergies: { kinetic: 'Кинетика', shock: 'Шок', heavy: 'Тяжёлое' },
     gameoverKicker: 'ЗАБЕГ ЗАВЕРШЁН',
     gameoverTitle: 'WAVE BREAKER ПАЛ',
+    victoryKicker: '🏆 100 / 100 ВОЛН ПРОЙДЕНО!',
+    victoryTitle: 'ПОЗДРАВЛЯЕМ! ВЫ ПРОШЛИ ИГРУ!',
+    victoryFinisherRank: '🏆 Поздравляем! Вы #{n}-й игрок, прошедший игру!',
     deathCausePrefix: '☠ Причина гибели:',
     statWave: 'ДОСТИГНУТАЯ ВОЛНА',
     statTime: 'ВЫЖИВАНИЕ',
@@ -773,7 +785,7 @@ export const I18N: Record<Language, I18nDict> = {
     biomes: { obsidian: 'Обсидиановая Арена', volcano: 'Вулканический Кратер', glacier: 'Ледниковая База', cyber: 'Кибер-Сетка' },
   }),
   de: makeLang({
-    brandKicker: 'ARENA-SURVIVAL-ROGUELIKE · ENDLOSMODUS',
+    brandKicker: 'ARENA-SURVIVAL-ROGUELIKE · 100-WELLEN-MODUS',
     brandSub: 'ZERLEGE DEN SCHWARM · WAFFEN-EVOLUTION · ÜBERLEBE',
     playBtn: '▶ SPIELEN',
     armoryBtn: '⚔ WAFFENKAMMER',
@@ -857,6 +869,9 @@ export const I18N: Record<Language, I18nDict> = {
     synergies: { kinetic: 'Kinetik', shock: 'Schock', heavy: 'Schwer' },
     gameoverKicker: 'LAUF BEENDET',
     gameoverTitle: 'WAVE BREAKER GEFALLEN',
+    victoryKicker: '🏆 100 / 100 WELLEN GESCHAFFT!',
+    victoryTitle: 'GLÜCKWUNSCH! DU HAST DAS SPIEL BESIEGT!',
+    victoryFinisherRank: '🏆 Glückwunsch! Du bist der #{n}. Spieler, der das Spiel beendet hat!',
     deathCausePrefix: '☠ Besiegt durch:',
     statWave: 'ERREICHTE WELLE',
     statTime: 'ÜBERLEBT',
@@ -951,7 +966,7 @@ export const I18N: Record<Language, I18nDict> = {
     biomes: { obsidian: 'Obsidian-Arena', volcano: 'Vulkankrater', glacier: 'Gletscherstation', cyber: 'Cyber-Gitter' },
   }),
   fr: makeLang({
-    brandKicker: 'ARÈNE SURVIE ROGUELIKE · MODE INFINI',
+    brandKicker: 'ARÈNE SURVIE ROGUELIKE · MODE 100 VAGUES',
     brandSub: 'BRISE L’ESSAIM · ÉVOLUTION D’ARMES · SURVIS',
     playBtn: '▶ JOUER',
     armoryBtn: '⚔ ARMURERIE',
@@ -1129,7 +1144,7 @@ export const I18N: Record<Language, I18nDict> = {
     biomes: { obsidian: 'Arène d’Obsidienne', volcano: 'Cratère Volcanique', glacier: 'Avant-poste Glaciaire', cyber: 'Grille Cyber' },
   }),
   es: makeLang({
-    brandKicker: 'ARENA SURVIVAL ROGUELIKE · MODO INFINITO',
+    brandKicker: 'ARENA SURVIVAL ROGUELIKE · MODO 100 OLEADAS',
     brandSub: 'ROMPE EL ENJAMBRE · EVOLUCIÓN DE ARMAS · SOBREVIVE',
     playBtn: '▶ JUGAR',
     armoryBtn: '⚔ ARMERÍA',
@@ -1307,7 +1322,7 @@ export const I18N: Record<Language, I18nDict> = {
     biomes: { obsidian: 'Arena de Obsidiana', volcano: 'Cráter Volcánico', glacier: 'Base Glacial', cyber: 'Red Cibernética' },
   }),
   it: makeLang({
-    brandKicker: 'ARENA SURVIVAL ROGUELIKE · MODALITÀ INFINITA',
+    brandKicker: 'ARENA SURVIVAL ROGUELIKE · MODALITÀ 100 ONDATE',
     brandSub: 'SPEZZA LO SCIAME · EVOLUZIONE ARMI · SOPRAVVIVI',
     playBtn: '▶ GIOCA',
     armoryBtn: '⚔ ARMERIA',
@@ -1485,7 +1500,7 @@ export const I18N: Record<Language, I18nDict> = {
     biomes: { obsidian: 'Arena di Ossidiana', volcano: 'Cratere Vulcanico', glacier: 'Base Glaciale', cyber: 'Griglia Cyber' },
   }),
   pt: makeLang({
-    brandKicker: 'ARENA SURVIVAL ROGUELIKE · MODO INFINITO',
+    brandKicker: 'ARENA SURVIVAL ROGUELIKE · MODO 100 ONDAS',
     brandSub: 'QUEBRE O ENXAME · EVOLUÇÃO DE ARMAS · SOBREVIVA',
     playBtn: '▶ JOGAR',
     armoryBtn: '⚔ ARSENAL',
@@ -1663,7 +1678,7 @@ export const I18N: Record<Language, I18nDict> = {
     biomes: { obsidian: 'Arena de Obsidiana', volcano: 'Cratera Vulcânica', glacier: 'Posto Glacial', cyber: 'Rede Cibernética' },
   }),
   nl: makeLang({
-    brandKicker: 'ARENA SURVIVAL ROGUELIKE · EINDELOOS',
+    brandKicker: 'ARENA SURVIVAL ROGUELIKE · 100-GOLVEN MODUS',
     brandSub: 'BREEK DE ZWERM · WAPENEVOLUTIE · OVERLEEF',
     playBtn: '▶ SPELEN',
     armoryBtn: '⚔ WAPENKAMER',
@@ -1728,7 +1743,7 @@ export const I18N: Record<Language, I18nDict> = {
     biomes: { obsidian: 'Obsidiaan Arena', volcano: 'Vulkaankrater', glacier: 'Gletsjerbasis', cyber: 'Cyberraster' },
   }),
   pl: makeLang({
-    brandKicker: 'ARENA SURVIVAL ROGUELIKE · TRYB NIESKOŃCZONY',
+    brandKicker: 'ARENA SURVIVAL ROGUELIKE · TRYB 100 FAL',
     brandSub: 'ROZBIJ RÓJ · EWOLUCJA BRONI · PRZETRWAJ',
     playBtn: '▶ GRAJ',
     armoryBtn: '⚔ ZBROJOWNIA',
@@ -1793,7 +1808,7 @@ export const I18N: Record<Language, I18nDict> = {
     biomes: { obsidian: 'Obsydianowa Arena', volcano: 'Krater Wulkaniczny', glacier: 'Baza Lodowcowa', cyber: 'Cybersiatka' },
   }),
   uk: makeLang({
-    brandKicker: 'АРЕНА ВИЖИВАННЯ ROGUELIKE · НЕСКІНЧЕННИЙ РЕЖИМ',
+    brandKicker: 'АРЕНА ВИЖИВАННЯ ROGUELIKE · РЕЖИМ 100 ХВИЛЬ',
     brandSub: 'ТРОЩИ РІЙ · ЕВОЛЮЦІЯ ЗБРОЇ · ВИЖИВАЙ',
     playBtn: '▶ ГРАТИ',
     armoryBtn: '⚔ ЗБРОЯРНЯ',
@@ -1858,7 +1873,7 @@ export const I18N: Record<Language, I18nDict> = {
     biomes: { obsidian: 'Обсидіанова Арена', volcano: 'Вулканічний Кратер', glacier: 'Льодовикова База', cyber: 'Кібер-Сітка' },
   }),
   sv: makeLang({
-    brandKicker: 'ARENA SURVIVAL ROGUELIKE · OÄNDLIGT LÄGE',
+    brandKicker: 'ARENA SURVIVAL ROGUELIKE · 100-VÅGORS LÄGE',
     brandSub: 'KROSSA SVÄRMEN · VAPENUTVECKLING · ÖVERLEV',
     playBtn: '▶ SPELA',
     armoryBtn: '⚔ VAPENKAMMARE',
@@ -1923,7 +1938,7 @@ export const I18N: Record<Language, I18nDict> = {
     biomes: { obsidian: 'Obsidian-Arena', volcano: 'Vulkankrater', glacier: 'Glaciärbas', cyber: 'Cybernät' },
   }),
   zh: makeLang({
-    brandKicker: '竞技场肉鸽生存 · 无尽模式',
+    brandKicker: '竞技场肉鸽生存 · 100波模式',
     brandSub: '粉碎敌潮 · 武器进化 · 极限求生',
     playBtn: '▶ 开始游戏',
     armoryBtn: '⚔ 军械库',
@@ -2007,6 +2022,9 @@ export const I18N: Record<Language, I18nDict> = {
     synergies: { kinetic: '动能', shock: '电击', heavy: '重装' },
     gameoverKicker: '本局结束',
     gameoverTitle: 'WAVE BREAKER 阵亡',
+    victoryKicker: '🏆 100 / 100 波全部通关！',
+    victoryTitle: '恭喜你通关了游戏！',
+    victoryFinisherRank: '🏆 恭喜！你是第 #{n} 位通关游戏的玩家！',
     deathCausePrefix: '☠ 击败来源：',
     statWave: '到达波次',
     statTime: '存活时间',
@@ -2101,7 +2119,7 @@ export const I18N: Record<Language, I18nDict> = {
     biomes: { obsidian: '黑曜石竞技场', volcano: '火山熔岩口', glacier: '冰川前哨', cyber: '赛博网格' },
   }),
   hi: makeLang({
-    brandKicker: 'एरिना सर्वाइवल रोगलाइक · अनंत मोड',
+    brandKicker: 'एरिना सर्वाइवल रोगलाइक · 100-लहर मोड',
     brandSub: 'झुंड को तोड़ें · हथियार विकास · जीवित रहें',
     playBtn: '▶ खेलें',
     armoryBtn: '⚔ शस्त्रागार',
@@ -2166,7 +2184,7 @@ export const I18N: Record<Language, I18nDict> = {
     biomes: { obsidian: 'ओब्सीडियन एरिना', volcano: 'ज्वालामुखी क्रेटर', glacier: 'हिमनद चौकी', cyber: 'साइबर ग्रिड' },
   }),
   id: makeLang({
-    brandKicker: 'ARENA SURVIVAL ROGUELIKE · MODE TANPA BATAS',
+    brandKicker: 'ARENA SURVIVAL ROGUELIKE · MODE 100 GELOMBANG',
     brandSub: 'HANCURKAN GEROMBOLAN · EVOLUSI SENJATA · BERTAHAN',
     playBtn: '▶ MAIN',
     armoryBtn: '⚔ GUDANG SENJATA',
@@ -2231,7 +2249,7 @@ export const I18N: Record<Language, I18nDict> = {
     biomes: { obsidian: 'Arena Obsidian', volcano: 'Kawah Vulkanik', glacier: 'Pos Gletser', cyber: 'Jaringan Siber' },
   }),
   ja: makeLang({
-    brandKicker: 'アリーナサバイバル ローグライク · エンドレスモード',
+    brandKicker: 'アリーナサバイバル ローグライク · 100ウェーブモード',
     brandSub: '群れを砕け · 武器進化 · 生き残れ',
     playBtn: '▶ プレイ',
     armoryBtn: '⚔ 武器庫',
@@ -2315,6 +2333,9 @@ export const I18N: Record<Language, I18nDict> = {
     synergies: { kinetic: 'キネティック', shock: 'ショック', heavy: 'ヘビー' },
     gameoverKicker: 'ラン終了',
     gameoverTitle: 'WAVE BREAKER 撃破',
+    victoryKicker: '🏆 100 / 100 ウェーブ制覇！',
+    victoryTitle: 'おめでとう！ゲームクリア！',
+    victoryFinisherRank: '🏆 おめでとうございます！あなたはゲームをクリアした {n} 人目のプレイヤーです！',
     deathCausePrefix: '☠ 敗因:',
     statWave: '到達ウェーブ',
     statTime: '生存時間',
@@ -2409,7 +2430,7 @@ export const I18N: Record<Language, I18nDict> = {
     biomes: { obsidian: 'オブシディアン・アリーナ', volcano: '火山クレーター', glacier: '氷河ステーション', cyber: 'サイバーグリッド' },
   }),
   ko: makeLang({
-    brandKicker: '아레나 서바이벌 로그라이크 · 무한 모드',
+    brandKicker: '아레나 서바이벌 로그라이크 · 100 웨이브 모드',
     brandSub: '무리를 뚫어라 · 무기 진화 · 생존하라',
     playBtn: '▶ 플레이',
     armoryBtn: '⚔ 무기고',
@@ -2493,6 +2514,9 @@ export const I18N: Record<Language, I18nDict> = {
     synergies: { kinetic: '키네틱', shock: '쇼크', heavy: '헤비' },
     gameoverKicker: '라운드 종료',
     gameoverTitle: 'WAVE BREAKER 쓰러짐',
+    victoryKicker: '🏆 100 / 100 웨이브 클리어!',
+    victoryTitle: '축하합니다! 게임을 클리어했습니다!',
+    victoryFinisherRank: '🏆 축하합니다! 게임을 클리어한 {n}번째 플레이어입니다!',
     deathCausePrefix: '☠ 패배 원인:',
     statWave: '도달 웨이브',
     statTime: '생존 시간',
@@ -2587,7 +2611,7 @@ export const I18N: Record<Language, I18nDict> = {
     biomes: { obsidian: '옵시디언 아레나', volcano: '화산 분화구', glacier: '빙하 기지', cyber: '사이버 그리드' },
   }),
   ar: makeLang({
-    brandKicker: 'ساحة بقاء روغلايك · الوضع اللانهائي',
+    brandKicker: 'ساحة بقاء روغلايك · وضع 100 موجة',
     brandSub: 'اخترق السرب · طوّر أسلحتك · ابقَ حياً',
     playBtn: '▶ العب',
     armoryBtn: '⚔ الترسانة',
@@ -2671,6 +2695,9 @@ export const I18N: Record<Language, I18nDict> = {
     synergies: { kinetic: 'حركي', shock: 'صدمة', heavy: 'ثقيل' },
     gameoverKicker: 'انتهت الجولة',
     gameoverTitle: 'سقط WAVE BREAKER',
+    victoryKicker: '🏆 تم إكمال 100 / 100 موجة!',
+    victoryTitle: 'تهانينا! لقد أنهيت اللعبة!',
+    victoryFinisherRank: '🏆 تهانينا! أنت اللاعب رقم {n} الذي ينهي اللعبة!',
     deathCausePrefix: '☠ سبب الخسارة:',
     statWave: 'الموجة التي وصلتها',
     statTime: 'مدة البقاء',

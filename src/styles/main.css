@@ -2341,3 +2341,12 @@ button {
 .first-run-mode #biome-picker {
   display: none;
 }
+
+.victory-finisher-badge {
+  color: #fef08a !important;
+  background: linear-gradient(135deg, rgba(250, 204, 21, 0.28), rgba(245, 158, 11, 0.2)) !important;
+  border-color: rgba(250, 204, 21, 0.78) !important;
+  font-size: 0.94rem !important;
+  padding: 8px 15px !important;
+  box-shadow: 0 0 24px rgba(250, 204, 21, 0.3);
+}

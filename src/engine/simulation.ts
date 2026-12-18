@@ -800,7 +800,8 @@ export class GameSimulation {
   }
 
   private updateWaveDirector(dt: number): void {
-    if (this.waveTimer >= this.waveDuration) {
+    const MAX_WAVES = 100;
+    if (this.wave < MAX_WAVES && this.waveTimer >= this.waveDuration) {
       this.wave += 1;
       this.waveTimer = 0;
       this.waveDuration = Math.min(32, 24 + Math.min(10, this.wave - 1) * 0.8);
@@ -813,14 +814,17 @@ export class GameSimulation {
       this.blueStonesInRun += waveBlue;
       this.spawnFloatingText(this.player.x, this.player.y - 28, `+${bonus}◆  +${waveBlue}💠`, '#38bdf8', 1.15);
 
+      const isFinalWave = this.wave === MAX_WAVES;
       const isMegaBossWave = this.wave % 10 === 0;
       const isBossWave = !isMegaBossWave && this.wave % 3 === 0;
-      if (isMegaBossWave) {
-        this.showWaveBanner('BÜYÜK PATRON DALGASI!', `DALGA ${this.wave} — MEGA MUHAFIZ`);
+      if (isFinalWave) {
+        this.showWaveBanner('FİNAL DALGASI · 100 / 100!', 'DALGA 100 — NİHAİ TİTAN MUHAFIZ');
+      } else if (isMegaBossWave) {
+        this.showWaveBanner('BÜYÜK PATRON DALGASI!', `DALGA ${this.wave}/100 — MEGA MUHAFIZ`);
       } else {
         this.showWaveBanner(
           isBossWave ? 'UYARI: ELİT PATRON TESPİT EDİLDİ' : 'TEHDİT SEVİYESİ ARTIYOR',
-          isBossWave ? `DALGA ${this.wave} — MUHAFIZ` : `DALGA ${this.wave}`
+          isBossWave ? `DALGA ${this.wave}/100 — MUHAFIZ` : `DALGA ${this.wave} / 100`
         );
       }
       this.audio.playWaveWarning(isBossWave || isMegaBossWave);
@@ -1875,6 +1879,11 @@ export class GameSimulation {
       }
       for (let i = 0; i < 4; i++) {
         this.spawnPickup('blue_stone', e.x + (Math.random() - 0.5) * 70, e.y + (Math.random() - 0.5) * 70, 3);
+      }
+      if (this.wave >= 100) {
+        this.shardsInRun += Math.round(5000 * this.player.stats.shardBonusMult);
+        this.blueStonesInRun += 250;
+        this.finishRun(true);
       }
       return;
     }
