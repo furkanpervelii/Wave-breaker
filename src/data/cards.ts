@@ -19,8 +19,8 @@ export const SYNERGY_BONUSES: Record<SynergyTag, SynergyBonusDef> = {
     tag: 'heavy',
     name: 'Ağır',
     color: '#fb923c',
-    tier2Desc: '+%15 Temel Hasar ve +15 Maks. Can',
-    tier4Desc: 'Atışlar +28px Patlama yapar ve +1 Can/sn yenilenme',
+    tier2Desc: '+%15 Temel Hasar',
+    tier4Desc: 'Atışlar +28px Patlama yapar',
   },
 };
 
