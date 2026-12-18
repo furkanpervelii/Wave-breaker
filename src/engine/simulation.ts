@@ -221,7 +221,7 @@ export class GameSimulation {
       skinHpBonus;
     const skinDmgBonus = Math.min(0.2, (skin.bonusDamagePct ?? 0) / 400);
     const damageMult =
-      0.55 *
+      0.95 *
       (1 +
         lv.firepower * 0.05 +
         (apex ? 0.2 : 0) +
@@ -370,11 +370,10 @@ export class GameSimulation {
     this.audio.playWaveWarning(false);
     this.spawnShockwave(this.player.x, this.player.y, 160, '#38bdf8', 3);
 
-    // Anında aksiyon: oyuncunun çevresinde yakın halka halinde ilk sürü (0.5 sn içinde ateş başlar)
-    for (let i = 0; i < 7; i++) {
-      this.spawnEnemy('swarmer', false, 230);
+    // Dengeli başlangıç: ilk saniyelerde boğmadan tempolu giriş
+    for (let i = 0; i < 3; i++) {
+      this.spawnEnemy('swarmer', false, 320);
     }
-    this.spawnEnemy('bruiser', false, 300);
   }
 
   public startRankedRun(spawn: Vec2, snapshot: RankedSnapshot, myId: string): void {
@@ -859,32 +858,28 @@ export class GameSimulation {
       }
     }
 
-    // İlk 6. saniyede hızlı aksiyon baskını: oyuncuyu hemen tempolu savaşa çeker
-    if (!this.openingAmbushDone && this.runTimeSec >= 6) {
+    // 8. saniyede hafif takviye baskını
+    if (!this.openingAmbushDone && this.runTimeSec >= 8) {
       this.openingAmbushDone = true;
-      for (let i = 0; i < 4; i++) this.spawnEnemy('swarmer', false, 280);
-      this.spawnEnemy('bruiser', false, 330);
-      if ((this.saveData.difficulty ?? 'normal') !== 'easy') {
-        this.spawnEnemy('dasher', false, 340);
-        this.spawnEnemy('spitter', false, 360);
-      }
+      for (let i = 0; i < 2; i++) this.spawnEnemy('swarmer', false, 350);
+      this.spawnEnemy('bruiser', false, 380);
       this.spawnFloatingText(this.player.x, this.player.y - 36, I18N[this.saveData.language ?? 'tr'].ingame.swarmAmbush, '#fbbf24', 1.2);
     }
 
     // Spawn cadence scales with wave, level & selected difficulty mode
     const diff = this.getDifficultyConfig();
-    const openingBoost = this.runTimeSec < 15 ? 0.72 : 1;
+    const openingPace = this.wave === 1 ? 1.25 : 1;
     this.spawnTimer -= dt;
-    const maxEnemies = Math.min(115, Math.floor((19 + this.wave * 5.5 + (this.level - 1) * 1.5) * diff.maxEnemiesMult));
+    const maxEnemies = Math.min(115, Math.floor((16 + this.wave * 5.2 + (this.level - 1) * 1.4) * diff.maxEnemiesMult));
     if (this.spawnTimer <= 0 && this.enemies.length < maxEnemies) {
       const interval = Math.max(
-        0.15,
-        (0.99 - this.wave * 0.09 - (this.level - 1) * 0.014) * diff.spawnIntervalMult * openingBoost
+        0.16,
+        (1.05 - this.wave * 0.085 - (this.level - 1) * 0.014) * diff.spawnIntervalMult * openingPace
       );
       this.spawnTimer = interval;
 
       const baseBatch =
-        (this.wave >= 4 ? 3 : this.wave >= 3 ? 2 : this.runTimeSec < 15 ? 2 : 1) +
+        (this.wave >= 4 ? 3 : this.wave >= 3 ? 2 : 1) +
         (this.level >= 11 ? 1 : 0) +
         (this.level >= 20 ? 1 : 0);
       for (let i = 0; i < baseBatch; i++) {
