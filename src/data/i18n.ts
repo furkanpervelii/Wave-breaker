@@ -479,7 +479,7 @@ function makeLang(overrides: Partial<Omit<I18nDict, 'ingame'>> & { ingame?: Part
 export const I18N: Record<Language, I18nDict> = {
   tr: makeLang({
     brandKicker: 'ARENA HAYATTA KALMA ROGUELIKE · 100 DALGA MODU',
-    brandTitle: 'DALGA KIRICI',
+    brandTitle: 'WAVE BREAKER',
     brandSub: 'SÜRÜYÜ YAR · SİLAH EVRİMİ · HAYATTA KAL',
     playBtn: '▶ OYNA',
     armoryBtn: '⚔ CEPHANELİK',
@@ -506,7 +506,7 @@ export const I18N: Record<Language, I18nDict> = {
     rankedBtn: '🏆 RANKED (1-10)',
     rankedShort: '🏆 Ranked',
     adTag: 'REKLAM',
-    adHubCopy: 'Dalga Kırıcı destekçi reklam alanı — Reklamsız oyna ve anında 2x Kristal al!',
+    adHubCopy: 'Wave Breaker destekçi reklam alanı — Reklamsız oyna ve anında 2x Kristal al!',
     removeAdsBtn: 'Reklamları Kaldır · ₺79,99',
     hudWave: 'DALGA',
     hudTime: 'SÜRE',
@@ -562,7 +562,7 @@ export const I18N: Record<Language, I18nDict> = {
     rarityEpic: 'DESTANSI',
     synergies: { kinetic: 'Kinetik', shock: 'Şok', heavy: 'Ağır' },
     gameoverKicker: 'KOŞU TAMAMLANDI',
-    gameoverTitle: 'DALGA KIRICI DÜŞTÜ',
+    gameoverTitle: 'WAVE BREAKER DÜŞTÜ',
     victoryKicker: '🏆 100 / 100 DALGA TAMAMLANDI!',
     victoryTitle: 'TEBRİKLER! OYUNU BİTİRDİN!',
     victoryFinisherRank: '🏆 Tebrikler! Oyunu bitiren {n}. kişisiniz!',
