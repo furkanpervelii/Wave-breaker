@@ -199,16 +199,15 @@ export const UPGRADE_CARDS: UpgradeCardDef[] = [
   },
   {
     id: 'titan_plating',
-    name: 'Titan Zırhı',
+    name: 'Titan Çekirdeği',
     rarity: 'common',
     tags: ['heavy'],
     maxStacks: 5,
     icon: '⛨',
-    description: '+20 Maks. Can, anında 20 Can yeniler ve +0.6 Can/sn pasif yenilenme verir.',
+    description: '+%14 Silah Hasarı ve +22px patlama çapı kazandırır.',
     apply: (s) => {
-      s.maxHp += 20;
-      s.hp = Math.min(s.maxHp, s.hp + 20);
-      s.hpRegen += 0.6;
+      s.damage *= 1.14;
+      s.blastRadius += 22;
     },
   },
   {
@@ -218,11 +217,9 @@ export const UPGRADE_CARDS: UpgradeCardDef[] = [
     tags: ['heavy', 'kinetic'],
     maxStacks: 2,
     icon: '★',
-    description: '+%22 Hasar, +25 Maks. Can ve her atışta +28px patlama dalgası.',
+    description: '+%22 Hasar ve her atışta +28px patlama dalgası.',
     apply: (s) => {
       s.damage *= 1.22;
-      s.maxHp += 25;
-      s.hp = Math.min(s.maxHp, s.hp + 25);
       s.blastRadius += 28;
     },
   },
@@ -242,11 +239,10 @@ export const INFINITE_OVERDRIVE_CARDS: UpgradeCardDef[] = [
     tags: ['heavy'],
     maxStacks: 999,
     icon: '⚔',
-    description: '+%8 Silah Hasarı ve +12 Maks. Can (anında 12 Can yeniler). Sınırsız yığın.',
+    description: '+%8 Silah Hasarı ve +12px patlama çapı. Sınırsız yığın.',
     apply: (s) => {
       s.damage *= 1.08;
-      s.maxHp += 12;
-      s.hp = Math.min(s.maxHp, s.hp + 12);
+      s.blastRadius += 12;
     },
   },
   {
@@ -270,11 +266,10 @@ export const INFINITE_OVERDRIVE_CARDS: UpgradeCardDef[] = [
     tags: ['shock'],
     maxStacks: 999,
     icon: '◆',
-    description: '+%20 Kristal Kazancı, +1.5 Can/sn yenilenme ve tam can tazeleme. Sınırsız yığın.',
+    description: '+%20 Kristal Kazancı ve +%10 XP Kazancı. Sınırsız yığın.',
     apply: (s) => {
       s.shardBonusMult *= 1.2;
-      s.hpRegen += 1.5;
-      s.hp = Math.min(s.maxHp, s.hp + s.maxHp * 0.25);
+      s.xpBonusMult *= 1.1;
     },
   },
 ];

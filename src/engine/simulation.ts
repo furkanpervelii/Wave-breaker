@@ -217,7 +217,7 @@ export class GameSimulation {
       (skin.bonusHp ?? 0);
     const skinDmgMult = 1 + (skin.bonusDamagePct ?? 0) / 100;
     const damageMult =
-      0.75 * (1 + lv.firepower * 0.15) * (apex ? 2.2 : 1) * (cosmic ? 3.5 : 1) * (eternal ? 5 : 1) * skinDmgMult;
+      0.6 * (1 + lv.firepower * 0.15) * (apex ? 2.2 : 1) * (cosmic ? 3.5 : 1) * (eternal ? 5 : 1) * skinDmgMult;
     const fireRateMult = (1 + (lv.rapid_core ?? 0) * 0.12) * (cosmic ? 1.4 : 1) * (eternal ? 1.6 : 1);
     const speedMult = 1 + lv.agility * 0.07;
     const dashCdMult = Math.max(0.35, (1 - lv.agility * 0.05) * (apex ? 0.5 : 1));
@@ -227,7 +227,7 @@ export class GameSimulation {
     const stats: PlayerStats = {
       maxHp,
       hp: maxHp,
-      hpRegen: 0.25 + (lv.regen_matrix ?? 0) * 1.5 + (eternal ? 5 : 0),
+      hpRegen: (lv.regen_matrix ?? 0) * 1.5 + (eternal ? 5 : 0),
       moveSpeed: loadout.stats.moveSpeed * speedMult,
       damage: loadout.stats.damage * damageMult,
       fireRate: loadout.stats.fireRate * fireRateMult,
@@ -685,8 +685,6 @@ export class GameSimulation {
         s.chainCount += 1;
       } else if (tag === 'heavy') {
         s.damage *= 1.15;
-        s.maxHp += 15;
-        s.hp = Math.min(s.maxHp, s.hp + 15);
       }
       this.spawnFloatingText(this.player.x, this.player.y - 34, `${def.name.toUpperCase()} II AKTİF!`, def.color, 1.25);
     }
@@ -712,7 +710,6 @@ export class GameSimulation {
         }
       } else if (tag === 'heavy') {
         s.blastRadius += 28;
-        s.hpRegen += 1.0;
         if (this.weaponEvolution === 'none') {
           this.weaponEvolution = 'supernova_cannon';
           s.blastRadius += 35;
@@ -1870,7 +1867,6 @@ export class GameSimulation {
       for (let i = 0; i < 4; i++) {
         this.spawnPickup('blue_stone', e.x + (Math.random() - 0.5) * 70, e.y + (Math.random() - 0.5) * 70, 3);
       }
-      this.spawnPickup('heal', e.x, e.y, 60);
       return;
     }
 
@@ -1879,7 +1875,7 @@ export class GameSimulation {
       this.hitStopTimer = this.saveData.settings.screenShake ? 0.06 : 0;
       this.spawnShockwave(e.x, e.y, 200, '#fbbf24', 4);
       this.spawnFloatingText(e.x, e.y - 24, 'MUHAFIZ YENİLDİ!', '#fbbf24', 1.45);
-      // Drop shower of XP, Shards, Blue Stones, and a Heal orb
+      // Drop shower of XP, Shards, and Blue Stones
       for (let i = 0; i < 6; i++) {
         this.spawnPickup('shard', e.x + (Math.random() - 0.5) * 50, e.y + (Math.random() - 0.5) * 50, 3);
       }
@@ -1889,7 +1885,6 @@ export class GameSimulation {
       for (let i = 0; i < 4; i++) {
         this.spawnPickup('xp', e.x + (Math.random() - 0.5) * 50, e.y + (Math.random() - 0.5) * 50, Math.round(e.xpValue / 4));
       }
-      this.spawnPickup('heal', e.x, e.y, 30);
     } else {
       this.spawnPickup('xp', e.x, e.y, e.xpValue);
       if (Math.random() < e.shardChance) {
@@ -1898,10 +1893,6 @@ export class GameSimulation {
       }
       if (e.isElite || Math.random() < 0.04) {
         this.spawnPickup('blue_stone', e.x + (Math.random() - 0.5) * 16, e.y + (Math.random() - 0.5) * 16, e.isElite ? 2 : 1);
-      }
-      const diff = this.getDifficultyConfig();
-      if (Math.random() < diff.healChance) {
-        this.spawnPickup('heal', e.x, e.y, diff.healAmt);
       }
     }
   }
