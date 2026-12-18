@@ -1599,10 +1599,10 @@ export class GameSimulation {
           }
         }
       } else {
-        // Swarmer & Bruiser: anti-kiting kuşatma davranışı (bazı sürüler oyuncunun önüne keser)
+        // Swarmer & Bruiser: ilk 2 dalgada kuşatma yok; 3. dalgadan itibaren anti-kiting kuşatma davranışı devreye girer
         let tx = dirX;
         let ty = dirY;
-        if (e.kind === 'swarmer' && dist > 110) {
+        if (this.wave >= 3 && e.kind === 'swarmer' && dist > 110) {
           if (e.id % 3 === 0) {
             const leadX = p.x + p.vx * 0.45 - e.x;
             const leadY = p.y + p.vy * 0.45 - e.y;
