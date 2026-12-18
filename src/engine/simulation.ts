@@ -135,7 +135,6 @@ export class GameSimulation {
   private waveBannerSub = '';
   private waveBannerTitle = '';
   private bossSpawnedForWave = 0;
-  private openingAmbushDone = false;
   private orbitalHitCooldowns = new Map<number, number>();
   private lowHpBeatTimer = 0;
 
@@ -221,14 +220,14 @@ export class GameSimulation {
       skinHpBonus;
     const skinDmgBonus = Math.min(0.2, (skin.bonusDamagePct ?? 0) / 400);
     const damageMult =
-      0.95 *
+      1.9 *
       (1 +
         lv.firepower * 0.05 +
         (apex ? 0.2 : 0) +
         (cosmic ? 0.3 : 0) +
         (eternal ? 0.45 : 0) +
         skinDmgBonus);
-    const fireRateMult = 1 + (lv.rapid_core ?? 0) * 0.04 + (cosmic ? 0.12 : 0) + (eternal ? 0.18 : 0);
+    const fireRateMult = 2.0 * (1 + (lv.rapid_core ?? 0) * 0.04 + (cosmic ? 0.12 : 0) + (eternal ? 0.18 : 0));
     const speedMult = 1 + lv.agility * 0.035;
     const dashCdMult = Math.max(0.58, 1 - lv.agility * 0.035 - (apex ? 0.12 : 0));
     const goldenMult = 1 + (lv.golden_surge ?? 0) * 0.4;
@@ -354,7 +353,6 @@ export class GameSimulation {
     this.spawnTimer = 0.25;
     this.accumulator = 0;
     this.bossSpawnedForWave = 0;
-    this.openingAmbushDone = false;
     this.lowHpBeatTimer = 0;
 
     const t = I18N[this.saveData.language ?? 'tr'];
@@ -370,9 +368,9 @@ export class GameSimulation {
     this.audio.playWaveWarning(false);
     this.spawnShockwave(this.player.x, this.player.y, 160, '#38bdf8', 3);
 
-    // Dengeli başlangıç: ilk saniyelerde boğmadan tempolu giriş
-    for (let i = 0; i < 3; i++) {
-      this.spawnEnemy('swarmer', false, 320);
+    // Rahat ve keyifli başlangıç: sadece 2 sürü
+    for (let i = 0; i < 2; i++) {
+      this.spawnEnemy('swarmer', false, 360);
     }
   }
 
@@ -858,18 +856,17 @@ export class GameSimulation {
       }
     }
 
-    // 12. saniyede keyifli kombo dalgası (sadece 3 hafif sürü)
-    if (!this.openingAmbushDone && this.runTimeSec >= 12) {
-      this.openingAmbushDone = true;
-      for (let i = 0; i < 3; i++) this.spawnEnemy('swarmer', false, 360);
-      this.spawnFloatingText(this.player.x, this.player.y - 36, I18N[this.saveData.language ?? 'tr'].ingame.swarmAmbush, '#fbbf24', 1.2);
-    }
-
     // Spawn cadence scales with wave, level & selected difficulty mode
+    // İlk 1. ve 2. seviye/dalgada düşman sayısını %70 azalt (rahat ve keyifli başlangıç)
     const diff = this.getDifficultyConfig();
-    const openingPace = this.wave === 1 ? 1.48 : this.wave === 2 ? 1.18 : 1;
+    const isEarlyIntro = this.wave <= 2 || this.level <= 2;
+    const earlyCountMult = isEarlyIntro ? 0.3 : 1;
+    const openingPace = this.wave === 1 || this.level <= 2 ? 2.2 : this.wave === 2 ? 1.65 : 1;
     this.spawnTimer -= dt;
-    const maxEnemies = Math.min(115, Math.floor((14 + this.wave * 5.2 + (this.level - 1) * 1.4) * diff.maxEnemiesMult));
+    const maxEnemies = Math.max(
+      4,
+      Math.min(115, Math.floor((14 + this.wave * 5.2 + (this.level - 1) * 1.4) * diff.maxEnemiesMult * earlyCountMult))
+    );
     if (this.spawnTimer <= 0 && this.enemies.length < maxEnemies) {
       const interval = Math.max(
         0.16,
@@ -877,10 +874,11 @@ export class GameSimulation {
       );
       this.spawnTimer = interval;
 
-      const baseBatch =
-        (this.wave >= 4 ? 3 : this.wave >= 3 ? 2 : 1) +
-        (this.level >= 11 ? 1 : 0) +
-        (this.level >= 20 ? 1 : 0);
+      const baseBatch = isEarlyIntro
+        ? 1
+        : (this.wave >= 4 ? 3 : this.wave >= 3 ? 2 : 1) +
+          (this.level >= 11 ? 1 : 0) +
+          (this.level >= 20 ? 1 : 0);
       for (let i = 0; i < baseBatch; i++) {
         this.spawnEnemy(this.pickEnemyKindForWave());
       }
