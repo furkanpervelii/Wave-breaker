@@ -210,55 +210,62 @@ export class GameSimulation {
     const apex = (lv.apex_protocol ?? 0) > 0;
     const cosmic = (lv.cosmic_ascension ?? 0) > 0;
     const eternal = (lv.eternal_singularity ?? 0) > 0;
+    // Dengeli kalıcı gelişim: God Mode / AFK yok, her geliştirme anlamlı ama oyun zorlu kalır
+    const skinHpBonus = Math.min(40, Math.round((skin.bonusHp ?? 0) * 0.25));
     const maxHp =
       loadout.stats.maxHp +
-      lv.vitality * 25 +
-      (apex ? 250 : 0) +
-      (cosmic ? 500 : 0) +
-      (eternal ? 1500 : 0) +
-      (skin.bonusHp ?? 0);
-    const skinDmgMult = 1 + (skin.bonusDamagePct ?? 0) / 100;
+      lv.vitality * 8 +
+      (apex ? 30 : 0) +
+      (cosmic ? 50 : 0) +
+      (eternal ? 80 : 0) +
+      skinHpBonus;
+    const skinDmgBonus = Math.min(0.2, (skin.bonusDamagePct ?? 0) / 400);
     const damageMult =
-      0.2 * (1 + lv.firepower * 0.15) * (apex ? 2.2 : 1) * (cosmic ? 3.5 : 1) * (eternal ? 5 : 1) * skinDmgMult;
-    const fireRateMult = (1 + (lv.rapid_core ?? 0) * 0.12) * (cosmic ? 1.4 : 1) * (eternal ? 1.6 : 1);
-    const speedMult = 1 + lv.agility * 0.07;
-    const dashCdMult = Math.max(0.35, (1 - lv.agility * 0.05) * (apex ? 0.5 : 1));
-    const goldenMult = 1 + (lv.golden_surge ?? 0);
+      0.55 *
+      (1 +
+        lv.firepower * 0.05 +
+        (apex ? 0.2 : 0) +
+        (cosmic ? 0.3 : 0) +
+        (eternal ? 0.45 : 0) +
+        skinDmgBonus);
+    const fireRateMult = 1 + (lv.rapid_core ?? 0) * 0.04 + (cosmic ? 0.12 : 0) + (eternal ? 0.18 : 0);
+    const speedMult = 1 + lv.agility * 0.035;
+    const dashCdMult = Math.max(0.58, 1 - lv.agility * 0.035 - (apex ? 0.12 : 0));
+    const goldenMult = 1 + (lv.golden_surge ?? 0) * 0.4;
     const novaLvl = lv.nova_emperor ?? 0;
 
     const stats: PlayerStats = {
       maxHp,
       hp: maxHp,
-      hpRegen: (lv.regen_matrix ?? 0) * 1.5 + (eternal ? 5 : 0),
+      hpRegen: (lv.regen_matrix ?? 0) * 0.25 + (eternal ? 0.5 : 0),
       moveSpeed: loadout.stats.moveSpeed * speedMult,
       damage: loadout.stats.damage * damageMult,
       fireRate: loadout.stats.fireRate * fireRateMult,
       projectileSpeed: 640,
-      projectileCount:
-        loadout.stats.projectileCount + (lv.extra_volley ?? 0) + (apex ? 2 : 0) + (cosmic ? 3 : 0) + (eternal ? 5 : 0),
-      pierce: loadout.stats.pierce + (lv.pierce_core ?? 0),
-      critChance: Math.min(0.92, 0.08 + (lv.crit_mastery ?? 0) * 0.06),
-      critMult: 1.55 + (lv.crit_mastery ?? 0) * 0.18,
+      projectileCount: Math.min(4, loadout.stats.projectileCount + Math.min(2, lv.extra_volley ?? 0) + (eternal ? 1 : 0)),
+      pierce: loadout.stats.pierce + Math.min(2, lv.pierce_core ?? 0),
+      critChance: Math.min(0.45, 0.06 + (lv.crit_mastery ?? 0) * 0.03),
+      critMult: 1.45 + (lv.crit_mastery ?? 0) * 0.08,
       dashCooldown: loadout.stats.dashCooldown * dashCdMult,
       dashDuration: 0.17,
       dashSpeed: 760,
-      pickupRadius: 115 * (1 + lv.magnet * 0.3),
-      orbitals: loadout.stats.orbitals + (lv.orbital_guard ?? 0) + (apex ? 2 : 0) + (cosmic ? 3 : 0) + (eternal ? 4 : 0),
-      orbitalDamage: 18 * damageMult,
-      chainCount: loadout.stats.chainCount + (lv.chain_overlord ?? 0) * 2 + (eternal ? 4 : 0),
-      chainRange: 175,
-      blastRadius: loadout.stats.blastRadius + novaLvl * 40,
-      homingStrength: (lv.homing_ai ?? 0) * 4.5,
-      dashShockwave: lv.dash_nova ?? 0,
-      novaInterval: novaLvl > 0 ? Math.max(2.2, 5.2 - novaLvl * 1.0) : 0,
+      pickupRadius: 115 * (1 + lv.magnet * 0.18),
+      orbitals: Math.min(4, loadout.stats.orbitals + Math.min(2, lv.orbital_guard ?? 0) + (eternal ? 1 : 0)),
+      orbitalDamage: 14 * damageMult,
+      chainCount: loadout.stats.chainCount + Math.min(3, lv.chain_overlord ?? 0) + (eternal ? 1 : 0),
+      chainRange: 165,
+      blastRadius: loadout.stats.blastRadius + Math.min(60, novaLvl * 15),
+      homingStrength: Math.min(5.5, (lv.homing_ai ?? 0) * 1.8),
+      dashShockwave: Math.min(3, lv.dash_nova ?? 0),
+      novaInterval: novaLvl > 0 ? Math.max(5.5, 9.0 - novaLvl * 0.8) : 0,
       shardBonusMult:
-        (1 + lv.greed * 0.25) *
+        (1 + lv.greed * 0.15) *
         goldenMult *
-        (apex ? 2 : 1) *
-        (cosmic ? 3 : 1) *
-        (eternal ? 5 : 1) *
+        (apex ? 1.35 : 1) *
+        (cosmic ? 1.6 : 1) *
+        (eternal ? 2.0 : 1) *
         this.getDifficultyConfig().shardMult,
-      xpBonusMult: (1 + (lv.xp_booster ?? 0) * 0.2) * (cosmic ? 1.5 : 1) * (eternal ? 2 : 1),
+      xpBonusMult: 1 + (lv.xp_booster ?? 0) * 0.1 + (cosmic ? 0.2 : 0) + (eternal ? 0.3 : 0),
       waveFireLevel: 0,
       waveFrostLevel: 0,
       wavePoisonLevel: 0,

@@ -978,22 +978,21 @@ export class UIController {
     const eternal = (lv.eternal_singularity ?? 0) > 0;
     const activeSkin = getSkinById(this.save.equippedSkin);
     const bonusHp =
-      (lv.vitality ?? 0) * 25 +
-      (apex ? 250 : 0) +
-      (cosmic ? 500 : 0) +
-      (eternal ? 1500 : 0) +
-      (activeSkin.bonusHp ?? 0);
-    const skinDmgMult = 1 + (activeSkin.bonusDamagePct ?? 0) / 100;
+      (lv.vitality ?? 0) * 8 +
+      (apex ? 30 : 0) +
+      (cosmic ? 50 : 0) +
+      (eternal ? 80 : 0) +
+      Math.min(40, Math.round((activeSkin.bonusHp ?? 0) * 0.25));
+    const skinDmgBonus = Math.min(0.2, (activeSkin.bonusDamagePct ?? 0) / 400);
     const dmgPct = Math.round(
-      ((1 + (lv.firepower ?? 0) * 0.15) * (apex ? 2.2 : 1) * (cosmic ? 3.5 : 1) * (eternal ? 5 : 1) * skinDmgMult - 1) *
-        100
+      ((lv.firepower ?? 0) * 0.05 + (apex ? 0.2 : 0) + (cosmic ? 0.3 : 0) + (eternal ? 0.45 : 0) + skinDmgBonus) * 100
     );
     const shardMult = (
-      (1 + (lv.greed ?? 0) * 0.25) *
-      (1 + (lv.golden_surge ?? 0)) *
-      (apex ? 2 : 1) *
-      (cosmic ? 3 : 1) *
-      (eternal ? 5 : 1)
+      (1 + (lv.greed ?? 0) * 0.15) *
+      (1 + (lv.golden_surge ?? 0) * 0.4) *
+      (apex ? 1.35 : 1) *
+      (cosmic ? 1.6 : 1) *
+      (eternal ? 2.0 : 1)
     ).toFixed(2);
     const lang = this.save.language ?? 'tr';
     const t = I18N[lang];
