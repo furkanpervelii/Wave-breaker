@@ -858,23 +858,22 @@ export class GameSimulation {
       }
     }
 
-    // 8. saniyede hafif takviye baskını
-    if (!this.openingAmbushDone && this.runTimeSec >= 8) {
+    // 12. saniyede keyifli kombo dalgası (sadece 3 hafif sürü)
+    if (!this.openingAmbushDone && this.runTimeSec >= 12) {
       this.openingAmbushDone = true;
-      for (let i = 0; i < 2; i++) this.spawnEnemy('swarmer', false, 350);
-      this.spawnEnemy('bruiser', false, 380);
+      for (let i = 0; i < 3; i++) this.spawnEnemy('swarmer', false, 360);
       this.spawnFloatingText(this.player.x, this.player.y - 36, I18N[this.saveData.language ?? 'tr'].ingame.swarmAmbush, '#fbbf24', 1.2);
     }
 
     // Spawn cadence scales with wave, level & selected difficulty mode
     const diff = this.getDifficultyConfig();
-    const openingPace = this.wave === 1 ? 1.25 : 1;
+    const openingPace = this.wave === 1 ? 1.48 : this.wave === 2 ? 1.18 : 1;
     this.spawnTimer -= dt;
-    const maxEnemies = Math.min(115, Math.floor((16 + this.wave * 5.2 + (this.level - 1) * 1.4) * diff.maxEnemiesMult));
+    const maxEnemies = Math.min(115, Math.floor((14 + this.wave * 5.2 + (this.level - 1) * 1.4) * diff.maxEnemiesMult));
     if (this.spawnTimer <= 0 && this.enemies.length < maxEnemies) {
       const interval = Math.max(
         0.16,
-        (1.05 - this.wave * 0.085 - (this.level - 1) * 0.014) * diff.spawnIntervalMult * openingPace
+        (1.08 - this.wave * 0.085 - (this.level - 1) * 0.014) * diff.spawnIntervalMult * openingPace
       );
       this.spawnTimer = interval;
 
@@ -890,23 +889,18 @@ export class GameSimulation {
 
   private pickEnemyKindForWave(): EnemyKind {
     const r = Math.random();
-    const isEasy = (this.saveData.difficulty ?? 'normal') === 'easy';
+    // İlk 2 dalga rahat ve keyifli: 1. dalgada sadece sürü + nadir ağır, 2. dalgada hafif menzilli, 3+ dalgada tam kadro
     if (this.wave === 1) {
-      if (isEasy) return r < 0.78 ? 'swarmer' : 'bruiser';
-      if (r < 0.54) return 'swarmer';
-      if (r < 0.74) return 'bruiser';
-      if (r < 0.90) return 'spitter';
-      return 'dasher';
+      return r < 0.85 ? 'swarmer' : 'bruiser';
     }
     if (this.wave === 2) {
-      if (r < 0.44) return 'swarmer';
-      if (r < 0.68) return 'bruiser';
-      if (r < 0.86) return 'spitter';
-      return 'dasher';
+      if (r < 0.62) return 'swarmer';
+      if (r < 0.86) return 'bruiser';
+      return 'spitter';
     }
-    if (r < 0.36) return 'swarmer';
-    if (r < 0.60) return 'bruiser';
-    if (r < 0.80) return 'spitter';
+    if (r < 0.38) return 'swarmer';
+    if (r < 0.62) return 'bruiser';
+    if (r < 0.81) return 'spitter';
     return 'dasher';
   }
 
@@ -914,19 +908,23 @@ export class GameSimulation {
     // Güvenli doğma noktası: arena sınırına kırpıldıktan sonra bile oyuncudan uzak olmalı
     const { x, y } = this.pickSpawnPoint(customMinDist ?? (kind === 'warden' ? 460 : 340));
 
-    // Seçilen zorluk moduna göre (Kolay / Orta / Zor) ölçekleme
+    // Seçilen zorluk moduna göre (Kolay / Orta / Zor) ölçekleme + İlk 2 dalgada keyifli yumuşak giriş eğrisi
     const diff = this.getDifficultyConfig();
+    const earlyHpEase = this.wave === 1 ? 0.6 : this.wave === 2 ? 0.78 : 1;
+    const earlyDmgEase = this.wave === 1 ? 0.65 : this.wave === 2 ? 0.8 : 1;
+    const earlySpdEase = this.wave === 1 ? 0.84 : this.wave === 2 ? 0.92 : 1;
     const lvl = this.level - 1;
     const hpScale =
       (1 + (this.wave - 1) * 0.32 + lvl * (kind === 'warden' ? 0.065 : 0.13)) *
       (1 + Math.max(0, lvl - 2) * 0.035) *
-      diff.hpMult;
-    const dmgScale = (1 + (this.wave - 1) * 0.19 + lvl * 0.06) * diff.dmgMult;
+      diff.hpMult *
+      earlyHpEase;
+    const dmgScale = (1 + (this.wave - 1) * 0.19 + lvl * 0.06) * diff.dmgMult * earlyDmgEase;
     const speedBonus = Math.min(76, lvl * 2.8);
 
     let radius = 14;
     let hp = 29 * hpScale;
-    let speed = 138 + this.wave * 4.2 + speedBonus;
+    let speed = (138 + this.wave * 4.2 + speedBonus) * earlySpdEase;
     let damage = 11 * dmgScale;
     let xpValue = 8;
     let shardChance = 0.12;
