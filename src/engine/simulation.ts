@@ -217,7 +217,7 @@ export class GameSimulation {
       (skin.bonusHp ?? 0);
     const skinDmgMult = 1 + (skin.bonusDamagePct ?? 0) / 100;
     const damageMult =
-      (1 + lv.firepower * 0.15) * (apex ? 2.2 : 1) * (cosmic ? 3.5 : 1) * (eternal ? 5 : 1) * skinDmgMult;
+      0.75 * (1 + lv.firepower * 0.15) * (apex ? 2.2 : 1) * (cosmic ? 3.5 : 1) * (eternal ? 5 : 1) * skinDmgMult;
     const fireRateMult = (1 + (lv.rapid_core ?? 0) * 0.12) * (cosmic ? 1.4 : 1) * (eternal ? 1.6 : 1);
     const speedMult = 1 + lv.agility * 0.07;
     const dashCdMult = Math.max(0.35, (1 - lv.agility * 0.05) * (apex ? 0.5 : 1));
@@ -236,7 +236,7 @@ export class GameSimulation {
         loadout.stats.projectileCount + (lv.extra_volley ?? 0) + (apex ? 2 : 0) + (cosmic ? 3 : 0) + (eternal ? 5 : 0),
       pierce: loadout.stats.pierce + (lv.pierce_core ?? 0),
       critChance: Math.min(0.92, 0.08 + (lv.crit_mastery ?? 0) * 0.06),
-      critMult: 1.75 + (lv.crit_mastery ?? 0) * 0.2,
+      critMult: 1.55 + (lv.crit_mastery ?? 0) * 0.18,
       dashCooldown: loadout.stats.dashCooldown * dashCdMult,
       dashDuration: 0.17,
       dashSpeed: 760,
