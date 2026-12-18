@@ -168,30 +168,30 @@ export class GameSimulation {
     if (mode === 'hard') {
       return {
         label: 'ZOR',
-        hpMult: 1.95,
-        dmgMult: 1.85,
-        speedMult: 1.24,
-        spawnIntervalMult: 0.68,
-        maxEnemiesMult: 1.35,
-        healChance: 0.02,
-        healAmt: 14,
+        hpMult: 2.2,
+        dmgMult: 2.05,
+        speedMult: 1.28,
+        spawnIntervalMult: 0.64,
+        maxEnemiesMult: 1.45,
+        healChance: 0,
+        healAmt: 0,
         eliteMinLevel: 2,
-        shardMult: 2.0,
-        invulnSec: 0.34,
+        shardMult: 2.2,
+        invulnSec: 0.3,
       };
     }
     return {
       label: 'ORTA',
-      hpMult: 1.55,
-      dmgMult: 1.48,
-      speedMult: 1.16,
-      spawnIntervalMult: 0.78,
-      maxEnemiesMult: 1.25,
-      healChance: 0.03,
-      healAmt: 15,
+      hpMult: 1.78,
+      dmgMult: 1.68,
+      speedMult: 1.22,
+      spawnIntervalMult: 0.72,
+      maxEnemiesMult: 1.35,
+      healChance: 0,
+      healAmt: 0,
       eliteMinLevel: 2,
-      shardMult: 1.45,
-      invulnSec: 0.38,
+      shardMult: 1.55,
+      invulnSec: 0.35,
     };
   }
 
@@ -834,11 +834,15 @@ export class GameSimulation {
       }
     }
 
-    // İlk 6. saniyede hızlı aksiyon baskını: oyuncuyu hemen komboya ve ilk ultiye taşır
+    // İlk 6. saniyede hızlı aksiyon baskını: oyuncuyu hemen tempolu savaşa çeker
     if (!this.openingAmbushDone && this.runTimeSec >= 6) {
       this.openingAmbushDone = true;
       for (let i = 0; i < 4; i++) this.spawnEnemy('swarmer', false, 280);
       this.spawnEnemy('bruiser', false, 330);
+      if ((this.saveData.difficulty ?? 'normal') !== 'easy') {
+        this.spawnEnemy('dasher', false, 340);
+        this.spawnEnemy('spitter', false, 360);
+      }
       this.spawnFloatingText(this.player.x, this.player.y - 36, '⚡ SÜRÜ HÜCUMU!', '#fbbf24', 1.2);
     }
 
@@ -866,18 +870,23 @@ export class GameSimulation {
 
   private pickEnemyKindForWave(): EnemyKind {
     const r = Math.random();
+    const isEasy = (this.saveData.difficulty ?? 'normal') === 'easy';
     if (this.wave === 1) {
-      return r < 0.78 ? 'swarmer' : 'bruiser';
-    }
-    if (this.wave === 2) {
-      if (r < 0.52) return 'swarmer';
-      if (r < 0.76) return 'bruiser';
-      if (r < 0.92) return 'spitter';
+      if (isEasy) return r < 0.78 ? 'swarmer' : 'bruiser';
+      if (r < 0.54) return 'swarmer';
+      if (r < 0.74) return 'bruiser';
+      if (r < 0.90) return 'spitter';
       return 'dasher';
     }
-    if (r < 0.40) return 'swarmer';
-    if (r < 0.63) return 'bruiser';
-    if (r < 0.82) return 'spitter';
+    if (this.wave === 2) {
+      if (r < 0.44) return 'swarmer';
+      if (r < 0.68) return 'bruiser';
+      if (r < 0.86) return 'spitter';
+      return 'dasher';
+    }
+    if (r < 0.36) return 'swarmer';
+    if (r < 0.60) return 'bruiser';
+    if (r < 0.80) return 'spitter';
     return 'dasher';
   }
 
