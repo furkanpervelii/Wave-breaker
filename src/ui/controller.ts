@@ -22,6 +22,11 @@ import {
 import { registerGameFinisher } from '../engine/finishers';
 import { persistSaveData, resetSaveData } from '../engine/storage';
 import {
+  purchaseYandexProduct,
+  showYandexInterstitialAd,
+  showYandexRewardedAd,
+} from '../engine/yandexSdk';
+import {
   ArmoryUpgradeId,
   DifficultyMode,
   GamePhase,
@@ -58,6 +63,19 @@ function formatTime(sec: number): string {
 
 function formatNum(n: number): string {
   return Math.floor(n).toLocaleString('tr-TR');
+}
+
+function formatStorePrice(priceTry: string, lang: SaveData['language'] = 'tr'): string {
+  if ((lang ?? 'tr') === 'tr') return priceTry;
+  if (priceTry.includes('$20') || priceTry.includes('1.000')) return '$20.00';
+  const match = priceTry.replace(/\./g, '').match(/(\d+)(?:,(\d+))?/);
+  if (!match) return '$1.99';
+  const tl = parseFloat(`${match[1]}.${match[2] ?? '0'}`);
+  if (tl >= 90) return '$2.99';
+  if (tl >= 70) return '$2.49';
+  if (tl >= 45) return '$1.49';
+  if (tl >= 28) return '$0.99';
+  return '$0.79';
 }
 
 function getLeagueInfo(points: number, lang: SaveData['language'] = 'tr'): { name: string; color: string } {
@@ -143,6 +161,15 @@ export class UIController {
 
   public getSave(): SaveData {
     return this.save;
+  }
+
+  public setLanguageFromSdk(lang: SaveData['language']): void {
+    if (!lang || !isValidLanguage(lang)) return;
+    if (this.save.language === lang) return;
+    this.save.language = lang;
+    persistSaveData(this.save);
+    this.actions.onSaveChanged(this.save);
+    this.renderHub();
   }
 
   public setPhase(phase: GamePhase): void {
@@ -437,6 +464,9 @@ export class UIController {
     this.doubleShardsClaimed = false;
     this.updateDoubleShardsButton();
     this.syncAdBanners();
+    if (!this.save.adsRemoved) {
+      showYandexInterstitialAd();
+    }
 
     const buildEl = document.getElementById('summary-build')!;
     if (summary.pickedCards.length === 0) {
@@ -1095,17 +1125,20 @@ export class UIController {
     const adsRemoved = this.save.adsRemoved;
     const allSkinsOwned = this.save.ownedSkins.length >= SKINS.length;
 
+    const vipPrice = formatStorePrice(ALL_SKINS_VIP_PRODUCT.priceTry, lang);
+    const removeAdsPrice = formatStorePrice(REMOVE_ADS_PRODUCT.priceTry, lang);
+
     topRow.innerHTML = `
       <div class="store-offer ${allSkinsOwned ? 'offer-owned' : 'offer-vip'}">
         <div class="armory-item-head">
           <div class="armory-item-name" style="color:#fde047">${t.vipAllTitle}</div>
-          <span class="tag-badge" style="color:${allSkinsOwned ? '#4ade80' : '#fde047'}">${allSkinsOwned ? t.allUnlockedLabel : ALL_SKINS_VIP_PRODUCT.priceTry}</span>
+          <span class="tag-badge" style="color:${allSkinsOwned ? '#4ade80' : '#fde047'}">${allSkinsOwned ? t.allUnlockedLabel : vipPrice}</span>
         </div>
         <div class="armory-item-desc">${t.vipAllDesc}</div>
         <div class="armory-item-foot">
           <span class="armory-effect">${allSkinsOwned ? `${SKINS.length}/${SKINS.length}` : `${SKINS.length} ${t.vipCostumesNote}`}</span>
           <button id="btn-buy-ultra-vip" type="button" class="cash-btn" ${allSkinsOwned ? 'disabled' : ''}>
-            ${allSkinsOwned ? 'ULTRA VIP ✔' : `${t.vipBuyBtn} · ${ALL_SKINS_VIP_PRODUCT.priceTry}`}
+            ${allSkinsOwned ? 'ULTRA VIP ✔' : `${t.vipBuyBtn} · ${vipPrice}`}
           </button>
         </div>
       </div>
@@ -1113,13 +1146,13 @@ export class UIController {
       <div class="store-offer ${adsRemoved ? 'offer-owned' : 'offer-vip'}">
         <div class="armory-item-head">
           <div class="armory-item-name" style="color:#fbbf24">${t.removeAdsTitle}</div>
-          <span class="tag-badge" style="color:${adsRemoved ? '#4ade80' : '#fbbf24'}">${adsRemoved ? t.activeLabel : REMOVE_ADS_PRODUCT.priceTry}</span>
+          <span class="tag-badge" style="color:${adsRemoved ? '#4ade80' : '#fbbf24'}">${adsRemoved ? t.activeLabel : removeAdsPrice}</span>
         </div>
         <div class="armory-item-desc">${t.removeAdsDesc}</div>
         <div class="armory-item-foot">
           <span class="armory-effect">${adsRemoved ? t.allAdsRemoved : t.oneTimePayment}</span>
           <button id="btn-buy-remove-ads" type="button" class="cash-btn" ${adsRemoved ? 'disabled' : ''}>
-            ${adsRemoved ? t.ownedLabel : `${t.buyLabel} · ${REMOVE_ADS_PRODUCT.priceTry}`}
+            ${adsRemoved ? t.ownedLabel : `${t.buyLabel} · ${removeAdsPrice}`}
           </button>
         </div>
       </div>
@@ -1224,7 +1257,7 @@ export class UIController {
             ? `<button type="button" class="buy-btn skin-buy-shard" ${this.save.shards >= skin.shardCost ? '' : 'disabled'}>◆ ${formatNum(skin.shardCost)}</button>`
             : '';
         const cashBtn = skin.priceTry
-          ? `<button type="button" class="cash-btn skin-buy-cash">${skin.priceTry}</button>`
+          ? `<button type="button" class="cash-btn skin-buy-cash">${formatStorePrice(skin.priceTry, lang)}</button>`
           : '';
         actionsHtml = `<div class="skin-btn-group">${blueBtn}${shardBtn}${cashBtn}</div>`;
       }
@@ -1280,16 +1313,19 @@ export class UIController {
 
   private purchaseUltraVip(): void {
     if (this.save.ownedSkins.length >= SKINS.length) return;
-    const ok = window.confirm(
-      `${ALL_SKINS_VIP_PRODUCT.name} (${ALL_SKINS_VIP_PRODUCT.priceTry})\n\nOyundaki tüm ${SKINS.length} kostümü ve Reklamsız VIP ayrıcalığını kalıcı olarak açmak istiyor musun?\n(Not: Web önizleme modunda gerçek ücret çekilmez; mobilde App Store / Google Play ödeme ekranı açılır.)`
-    );
+    const grant = () => {
+      this.save.ownedSkins = SKINS.map((s) => s.id);
+      this.save.adsRemoved = true;
+      persistSaveData(this.save);
+      this.actions.onSaveChanged(this.save);
+      this.renderArmory();
+      this.renderHub();
+    };
+    if (purchaseYandexProduct('ultra_vip_all_skins', grant)) return;
+    const priceLabel = formatStorePrice(ALL_SKINS_VIP_PRODUCT.priceTry, this.save.language);
+    const ok = window.confirm(`${I18N[this.save.language ?? 'tr'].vipAllTitle} (${priceLabel})\n\n${I18N[this.save.language ?? 'tr'].vipAllDesc}`);
     if (!ok) return;
-    this.save.ownedSkins = SKINS.map((s) => s.id);
-    this.save.adsRemoved = true;
-    persistSaveData(this.save);
-    this.actions.onSaveChanged(this.save);
-    this.renderArmory();
-    this.renderHub();
+    grant();
   }
 
   private buySkinWithBlueStones(id: SkinId, cost: number): void {
@@ -1335,17 +1371,20 @@ export class UIController {
 
   private purchaseRemoveAds(): void {
     if (this.save.adsRemoved) return;
-    const ok = window.confirm(
-      `[Mağaza Satın Alma Önizlemesi]\n"${REMOVE_ADS_PRODUCT.name}" paketini ${REMOVE_ADS_PRODUCT.priceTry} karşılığında satın almak istiyor musun?\n(Tüm reklamlar kalkar ve 2x Kristal anında açılır.)`
-    );
+    const grant = () => {
+      this.save.adsRemoved = true;
+      persistSaveData(this.save);
+      this.actions.onSaveChanged(this.save);
+      this.syncAdBanners();
+      this.updateDoubleShardsButton();
+      this.renderArmory();
+      this.renderHub();
+    };
+    if (purchaseYandexProduct('remove_ads_vip', grant)) return;
+    const priceLabel = formatStorePrice(REMOVE_ADS_PRODUCT.priceTry, this.save.language);
+    const ok = window.confirm(`${I18N[this.save.language ?? 'tr'].removeAdsTitle} (${priceLabel})\n\n${I18N[this.save.language ?? 'tr'].removeAdsDesc}`);
     if (!ok) return;
-    this.save.adsRemoved = true;
-    persistSaveData(this.save);
-    this.actions.onSaveChanged(this.save);
-    this.syncAdBanners();
-    this.updateDoubleShardsButton();
-    this.renderArmory();
-    this.renderHub();
+    grant();
   }
 
   private syncAdBanners(): void {
@@ -1373,6 +1412,9 @@ export class UIController {
   private playRewardedAd(rewardLabel: string, onComplete: () => void): void {
     if (this.save.adsRemoved) {
       onComplete();
+      return;
+    }
+    if (showYandexRewardedAd(onComplete)) {
       return;
     }
     const t = I18N[this.save.language ?? 'tr'];

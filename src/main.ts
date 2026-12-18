@@ -6,6 +6,7 @@ import { RankedClient } from './engine/multiplayer';
 import { CanvasRenderer } from './engine/renderer';
 import { GameSimulation, InputState } from './engine/simulation';
 import { loadSaveData } from './engine/storage';
+import { initYandexSdk } from './engine/yandexSdk';
 import { UIController } from './ui/controller';
 
 inject();
@@ -129,6 +130,8 @@ ui = new UIController(initialSave, {
     sim.updateSaveData(save);
   },
 });
+
+initYandexSdk((lang) => ui.setLanguageFromSdk(lang));
 
 document.getElementById('btn-play-again')!.addEventListener(
   'click',
