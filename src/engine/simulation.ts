@@ -170,30 +170,30 @@ export class GameSimulation {
     if (mode === 'hard') {
       return {
         label: 'ZOR',
-        hpMult: 2.2,
-        dmgMult: 2.05,
-        speedMult: 1.28,
-        spawnIntervalMult: 0.64,
-        maxEnemiesMult: 1.45,
+        hpMult: 1.45,
+        dmgMult: 1.35,
+        speedMult: 1.1,
+        spawnIntervalMult: 0.82,
+        maxEnemiesMult: 1.2,
         healChance: 0,
         healAmt: 0,
-        eliteMinLevel: 2,
-        shardMult: 2.2,
-        invulnSec: 0.3,
+        eliteMinLevel: 3,
+        shardMult: 2.0,
+        invulnSec: 0.42,
       };
     }
     return {
       label: 'ORTA',
-      hpMult: 1.78,
-      dmgMult: 1.68,
-      speedMult: 1.22,
-      spawnIntervalMult: 0.72,
-      maxEnemiesMult: 1.35,
+      hpMult: 1.05,
+      dmgMult: 0.95,
+      speedMult: 0.98,
+      spawnIntervalMult: 1.0,
+      maxEnemiesMult: 1.0,
       healChance: 0,
       healAmt: 0,
-      eliteMinLevel: 2,
-      shardMult: 1.55,
-      invulnSec: 0.35,
+      eliteMinLevel: 4,
+      shardMult: 1.45,
+      invulnSec: 0.55,
     };
   }
 
@@ -878,20 +878,20 @@ export class GameSimulation {
     this.spawnTimer -= dt;
     const maxEnemies =
       this.wave === 1
-        ? 3
+        ? 2
         : this.wave === 2
-          ? 5
+          ? 4
           : this.wave === 3
-            ? Math.min(18, 10 + Math.floor(this.level * 1.1))
-            : Math.min(115, Math.floor((16 + this.wave * 4.5 + (this.level - 1) * 1.5) * diff.maxEnemiesMult));
+            ? Math.min(16, 9 + Math.floor(this.level * 1.0))
+            : Math.min(95, Math.floor((14 + this.wave * 4.0 + (this.level - 1) * 1.2) * diff.maxEnemiesMult));
 
     if (this.spawnTimer <= 0 && this.enemies.length < maxEnemies) {
       const interval =
         this.wave === 1
-          ? 1.45
+          ? 1.75
           : this.wave === 2
-            ? 0.82
-            : Math.max(0.18, (0.95 - this.wave * 0.06 - (this.level - 1) * 0.015) * diff.spawnIntervalMult);
+            ? 1.05
+            : Math.max(0.22, (1.0 - this.wave * 0.055 - (this.level - 1) * 0.012) * diff.spawnIntervalMult);
       this.spawnTimer = interval;
 
       const baseBatch =
@@ -908,18 +908,16 @@ export class GameSimulation {
 
   private pickEnemyKindForWave(): EnemyKind {
     const r = Math.random();
-    // İlk 2 dalga rahat ve keyifli: 1. dalgada sadece sürü + nadir ağır, 2. dalgada hafif menzilli, 3+ dalgada tam kadro
+    // 1. dalgada sadece yavaş sürü, 2. dalgada sürü + az sayıda ağır, 3+ dalgada tam kadro
     if (this.wave === 1) {
-      return r < 0.85 ? 'swarmer' : 'bruiser';
+      return 'swarmer';
     }
     if (this.wave === 2) {
-      if (r < 0.62) return 'swarmer';
-      if (r < 0.86) return 'bruiser';
-      return 'spitter';
+      return r < 0.82 ? 'swarmer' : 'bruiser';
     }
-    if (r < 0.38) return 'swarmer';
-    if (r < 0.62) return 'bruiser';
-    if (r < 0.81) return 'spitter';
+    if (r < 0.42) return 'swarmer';
+    if (r < 0.66) return 'bruiser';
+    if (r < 0.84) return 'spitter';
     return 'dasher';
   }
 
@@ -927,11 +925,11 @@ export class GameSimulation {
     // Güvenli doğma noktası: arena sınırına kırpıldıktan sonra bile oyuncudan uzak olmalı
     const { x, y } = this.pickSpawnPoint(customMinDist ?? (kind === 'warden' ? 460 : 340));
 
-    // Seçilen zorluk moduna göre (Kolay / Orta / Zor) ölçekleme + İlk 2 dalgada keyifli yumuşak giriş eğrisi
+    // Seçilen zorluk moduna göre (Kolay / Orta / Zor) ölçekleme + İlk 2 dalgada çok rahat giriş eğrisi
     const diff = this.getDifficultyConfig();
-    const earlyHpEase = this.wave === 1 ? 0.6 : this.wave === 2 ? 0.78 : 1;
-    const earlyDmgEase = this.wave === 1 ? 0.65 : this.wave === 2 ? 0.8 : 1;
-    const earlySpdEase = this.wave === 1 ? 0.84 : this.wave === 2 ? 0.92 : 1;
+    const earlyHpEase = this.wave === 1 ? 0.55 : this.wave === 2 ? 0.75 : 1;
+    const earlyDmgEase = this.wave === 1 ? 0.5 : this.wave === 2 ? 0.7 : 1;
+    const earlySpdEase = this.wave === 1 ? 0.72 : this.wave === 2 ? 0.84 : 1;
     const lvl = this.level - 1;
     const hpScale =
       (1 + (this.wave - 1) * 0.32 + lvl * (kind === 'warden' ? 0.065 : 0.13)) *

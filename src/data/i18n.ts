@@ -695,7 +695,7 @@ export const I18N: Record<Language, I18nDict> = {
       bossHive: 'SÜRÜ ANASI',
       bossFinal: 'NİHAİ TİTAN MUHAFIZ',
       lvlShort: 'SV',
-      causeSwarm: 'Sürü kuşatması',
+      causeSwarm: 'Sürü düşmanı',
       causeBruiser: 'Ağır Zırhlı ezmesi',
       causeDasher: 'Atılımcı hücumu',
       causeElite: 'Elit düşman çarpması',
