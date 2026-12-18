@@ -200,6 +200,41 @@ export interface I18nDict {
 
   // Biomes
   biomes: Record<BiomeId, string>;
+
+  // In-game banners, bosses, evolutions, floating combat texts & death causes
+  ingame: {
+    surviveSub: string;
+    rankedSub: string;
+    rankedTitle: string;
+    finalWaveSub: string;
+    megaBossSub: string;
+    bossWarnSub: string;
+    threatSub: string;
+    swarmAmbush: string;
+    ragePhase: string;
+    bossDefeated: string;
+    megaBossDefeated: string;
+    synergyActive: string;
+    synergyPeak: string;
+    evoRail: string;
+    evoStorm: string;
+    evoNova: string;
+    evoBadgeRail: string;
+    evoBadgeStorm: string;
+    evoBadgeNova: string;
+    bossIron: string;
+    bossStorm: string;
+    bossHive: string;
+    bossFinal: string;
+    lvlShort: string;
+    causeSwarm: string;
+    causeBruiser: string;
+    causeDasher: string;
+    causeElite: string;
+    causeBoss: string;
+    causeArena: string;
+    causeProjectile: string;
+  };
 }
 
 const EN_BASE: I18nDict = {
@@ -395,15 +430,49 @@ const EN_BASE: I18nDict = {
     glacier: 'Glacier Outpost',
     cyber: 'Cyber Grid',
   },
+  ingame: {
+    surviveSub: 'SURVIVE THE SWARM',
+    rankedSub: 'GLOBAL RANKED ARENA',
+    rankedTitle: 'CLIMB TO THE TOP 10!',
+    finalWaveSub: 'FINAL WAVE · 100 / 100!',
+    megaBossSub: 'MEGA BOSS WAVE!',
+    bossWarnSub: 'WARNING: ELITE BOSS DETECTED',
+    threatSub: 'THREAT LEVEL RISING',
+    swarmAmbush: '⚡ SWARM AMBUSH!',
+    ragePhase: '⚠ RAGE PHASE!',
+    bossDefeated: 'BOSS DEFEATED!',
+    megaBossDefeated: 'MEGA BOSS DEFEATED!',
+    synergyActive: 'ACTIVE!',
+    synergyPeak: 'MAX!',
+    evoRail: '⚡ EVO: HYPER RAILCANNON!',
+    evoStorm: '🌩️ EVO: STORM LANCE!',
+    evoNova: '☄️ EVO: SUPERNOVA CANNON!',
+    evoBadgeRail: '⚡ HYPER-RAIL',
+    evoBadgeStorm: '🌩️ STORM LANCE',
+    evoBadgeNova: '☄️ SUPERNOVA',
+    bossIron: 'IRON WARDEN',
+    bossStorm: 'STORM ORACLE',
+    bossHive: 'HIVE QUEEN',
+    bossFinal: 'OMEGA TITAN',
+    lvlShort: 'LV',
+    causeSwarm: 'Swarm ambush',
+    causeBruiser: 'Heavy Bruiser crush',
+    causeDasher: 'Dasher lunge',
+    causeElite: 'Elite strike',
+    causeBoss: 'Boss attack',
+    causeArena: 'Arena swarm',
+    causeProjectile: 'Enemy projectile',
+  },
 };
 
-function makeLang(overrides: Partial<I18nDict>): I18nDict {
+function makeLang(overrides: Partial<Omit<I18nDict, 'ingame'>> & { ingame?: Partial<I18nDict['ingame']> }): I18nDict {
   return {
     ...EN_BASE,
     ...overrides,
     synergies: { ...EN_BASE.synergies, ...(overrides.synergies ?? {}) },
     leagues: { ...EN_BASE.leagues, ...(overrides.leagues ?? {}) },
     biomes: { ...EN_BASE.biomes, ...(overrides.biomes ?? {}) },
+    ingame: { ...EN_BASE.ingame, ...(overrides.ingame ?? {}) },
   };
 }
 
@@ -601,6 +670,39 @@ export const I18N: Record<Language, I18nDict> = {
       glacier: 'Buzul Üssü',
       cyber: 'Siber Ağ',
     },
+    ingame: {
+      surviveSub: 'SÜRÜYE KARŞI HAYATTA KAL',
+      rankedSub: 'GLOBAL RANKED ARENA',
+      rankedTitle: 'İLK 10 SIRALAMASINA GİR!',
+      finalWaveSub: 'FİNAL DALGASI · 100 / 100!',
+      megaBossSub: 'BÜYÜK PATRON DALGASI!',
+      bossWarnSub: 'UYARI: ELİT PATRON TESPİT EDİLDİ',
+      threatSub: 'TEHDİT SEVİYESİ ARTIYOR',
+      swarmAmbush: '⚡ SÜRÜ HÜCUMU!',
+      ragePhase: '⚠ ÖFKE FAZI!',
+      bossDefeated: 'MUHAFIZ YENİLDİ!',
+      megaBossDefeated: 'MEGA MUHAFIZ YENİLDİ!',
+      synergyActive: 'AKTİF!',
+      synergyPeak: 'ZİRVE!',
+      evoRail: '⚡ EVRİM: HİPER-RAYLI TOP!',
+      evoStorm: '🌩️ EVRİM: FIRTINA MIZRAĞI!',
+      evoNova: '☄️ EVRİM: SÜPERNOVA TOPU!',
+      evoBadgeRail: '⚡ HİPER-RAYLI',
+      evoBadgeStorm: '🌩️ FIRTINA MIZRAĞI',
+      evoBadgeNova: '☄️ SÜPERNOVA',
+      bossIron: 'DEMİR MUHAFIZ',
+      bossStorm: 'VOLTAJ KÂHİNİ',
+      bossHive: 'SÜRÜ ANASI',
+      bossFinal: 'NİHAİ TİTAN MUHAFIZ',
+      lvlShort: 'SV',
+      causeSwarm: 'Sürü kuşatması',
+      causeBruiser: 'Ağır Zırhlı ezmesi',
+      causeDasher: 'Atılımcı hücumu',
+      causeElite: 'Elit düşman çarpması',
+      causeBoss: 'Boss saldırısı',
+      causeArena: 'Arena kuşatması',
+      causeProjectile: 'Düşman mermisi',
+    },
   }),
   en: EN_BASE,
   ru: makeLang({
@@ -783,6 +885,31 @@ export const I18N: Record<Language, I18nDict> = {
     cancelBtn: 'Отмена',
     secUnit: 'с',
     biomes: { obsidian: 'Обсидиановая Арена', volcano: 'Вулканический Кратер', glacier: 'Ледниковая База', cyber: 'Кибер-Сетка' },
+    ingame: {
+      surviveSub: 'ВЫЖИВИ ПРОТИВ РОЯ',
+      finalWaveSub: 'ФИНАЛЬНАЯ ВОЛНА · 100 / 100!',
+      megaBossSub: 'ВОЛНА МЕГА-БОССА!',
+      bossWarnSub: 'ВНИМАНИЕ: ЭЛИТНЫЙ БОСС!',
+      threatSub: 'УГРОЗА РАСТЁТ',
+      swarmAmbush: '⚡ НАТИСК РОЯ!',
+      ragePhase: '⚠ ФАЗА ЯРОСТИ!',
+      bossDefeated: 'БОСС ПОВЕРЖЕН!',
+      megaBossDefeated: 'МЕГА-БОСС ПОВЕРЖЕН!',
+      synergyActive: 'АКТИВНО!',
+      synergyPeak: 'МАКС!',
+      bossIron: 'ЖЕЛЕЗНЫЙ СТРАЖ',
+      bossStorm: 'ОРАКУЛ БУРИ',
+      bossHive: 'КОРОЛЕВА РОЯ',
+      bossFinal: 'ОМЕГА ТИТАН',
+      lvlShort: 'УР',
+      causeSwarm: 'Натиск роя',
+      causeBruiser: 'Удар тяжеловеса',
+      causeDasher: 'Выпад рывка',
+      causeElite: 'Атака элиты',
+      causeBoss: 'Атака босса',
+      causeArena: 'Рой арены',
+      causeProjectile: 'Снаряд врага',
+    },
   }),
   de: makeLang({
     brandKicker: 'ARENA-SURVIVAL-ROGUELIKE · 100-WELLEN-MODUS',
@@ -964,6 +1091,30 @@ export const I18N: Record<Language, I18nDict> = {
     cancelBtn: 'Abbrechen',
     secUnit: 's',
     biomes: { obsidian: 'Obsidian-Arena', volcano: 'Vulkankrater', glacier: 'Gletscherstation', cyber: 'Cyber-Gitter' },
+    ingame: {
+      surviveSub: 'ÜBERLEBE DEN SCHWARM',
+      finalWaveSub: 'FINALE WELLE · 100 / 100!',
+      megaBossSub: 'MEGA-BOSS-WELLE!',
+      bossWarnSub: 'WARNUNG: ELITE-BOSS!',
+      threatSub: 'GEFAHR STEIGT',
+      swarmAmbush: '⚡ SCHWARM-ANGRIFF!',
+      ragePhase: '⚠ WUT-PHASE!',
+      bossDefeated: 'BOSS BESIEGT!',
+      megaBossDefeated: 'MEGA-BOSS BESIEGT!',
+      synergyActive: 'AKTIV!',
+      bossIron: 'EISENWÄCHTER',
+      bossStorm: 'STURMORAKEL',
+      bossHive: 'SCHWARMKÖNIGIN',
+      bossFinal: 'OMEGA-TITAN',
+      lvlShort: 'ST',
+      causeSwarm: 'Schwarmangriff',
+      causeBruiser: 'Schwerer Treffer',
+      causeDasher: 'Sprint-Angriff',
+      causeElite: 'Elite-Angriff',
+      causeBoss: 'Boss-Angriff',
+      causeArena: 'Arena-Schwarm',
+      causeProjectile: 'Gegner-Geschoss',
+    },
   }),
   fr: makeLang({
     brandKicker: 'ARÈNE SURVIE ROGUELIKE · MODE 100 VAGUES',
@@ -1142,6 +1293,19 @@ export const I18N: Record<Language, I18nDict> = {
     cancelBtn: 'Annuler',
     secUnit: 's',
     biomes: { obsidian: 'Arène d’Obsidienne', volcano: 'Cratère Volcanique', glacier: 'Avant-poste Glaciaire', cyber: 'Grille Cyber' },
+    ingame: {
+      surviveSub: 'SURVIS À L’ESSAIM',
+      finalWaveSub: 'VAGUE FINALE · 100 / 100 !',
+      megaBossSub: 'VAGUE MÉGA-BOSS !',
+      bossWarnSub: 'ALERTE : BOSS ÉLITE DÉTECTÉ',
+      threatSub: 'MENACE EN HAUSSE',
+      swarmAmbush: '⚡ ASSAUT DE L’ESSAIM !',
+      ragePhase: '⚠ PHASE DE RAGE !',
+      bossDefeated: 'BOSS VAINCU !',
+      megaBossDefeated: 'MÉGA-BOSS VAINCU !',
+      synergyActive: 'ACTIF !',
+      lvlShort: 'NV',
+    },
   }),
   es: makeLang({
     brandKicker: 'ARENA SURVIVAL ROGUELIKE · MODO 100 OLEADAS',
@@ -1320,6 +1484,19 @@ export const I18N: Record<Language, I18nDict> = {
     cancelBtn: 'Cancelar',
     secUnit: 's',
     biomes: { obsidian: 'Arena de Obsidiana', volcano: 'Cráter Volcánico', glacier: 'Base Glacial', cyber: 'Red Cibernética' },
+    ingame: {
+      surviveSub: 'SOBREVIVE AL ENJAMBRE',
+      finalWaveSub: '¡OLEADA FINAL · 100 / 100!',
+      megaBossSub: '¡OLEADA DE MEGA JEFE!',
+      bossWarnSub: 'ALERTA: ¡JEFE ÉLITE DETECTADO!',
+      threatSub: 'AMENAZA EN AUMENTO',
+      swarmAmbush: '⚡ ¡EMBOSCADA DEL ENJAMBRE!',
+      ragePhase: '⚠ ¡FASE DE FURIA!',
+      bossDefeated: '¡JEFE DERROTADO!',
+      megaBossDefeated: '¡MEGA JEFE DERROTADO!',
+      synergyActive: '¡ACTIVO!',
+      lvlShort: 'NV',
+    },
   }),
   it: makeLang({
     brandKicker: 'ARENA SURVIVAL ROGUELIKE · MODALITÀ 100 ONDATE',
@@ -2117,6 +2294,24 @@ export const I18N: Record<Language, I18nDict> = {
     cancelBtn: '取消',
     secUnit: '秒',
     biomes: { obsidian: '黑曜石竞技场', volcano: '火山熔岩口', glacier: '冰川前哨', cyber: '赛博网格' },
+    ingame: {
+      surviveSub: '抵御敌潮生存下去',
+      finalWaveSub: '最终波次 · 100 / 100！',
+      megaBossSub: '巨型 BOSS 波次！',
+      bossWarnSub: '警告：检测到精英 BOSS',
+      threatSub: '威胁等级上升',
+      swarmAmbush: '⚡ 敌潮突袭！',
+      ragePhase: '⚠ 狂暴阶段！',
+      bossDefeated: 'BOSS 已击败！',
+      megaBossDefeated: '巨型 BOSS 已击败！',
+      synergyActive: '已激活！',
+      synergyPeak: '满级！',
+      bossIron: '钢铁守卫',
+      bossStorm: '雷暴先知',
+      bossHive: '虫巢女王',
+      bossFinal: '欧米茄泰坦',
+      lvlShort: 'LV',
+    },
   }),
   hi: makeLang({
     brandKicker: 'एरिना सर्वाइवल रोगलाइक · 100-लहर मोड',
@@ -2428,6 +2623,24 @@ export const I18N: Record<Language, I18nDict> = {
     cancelBtn: 'キャンセル',
     secUnit: '秒',
     biomes: { obsidian: 'オブシディアン・アリーナ', volcano: '火山クレーター', glacier: '氷河ステーション', cyber: 'サイバーグリッド' },
+    ingame: {
+      surviveSub: '群れを生き延びろ',
+      finalWaveSub: '最終ウェーブ · 100 / 100！',
+      megaBossSub: 'メガボスウェーブ！',
+      bossWarnSub: '警告：エリートボス出現！',
+      threatSub: '脅威レベル上昇中',
+      swarmAmbush: '⚡ 群れの強襲！',
+      ragePhase: '⚠ 暴走フェーズ！',
+      bossDefeated: 'ボス撃破！',
+      megaBossDefeated: 'メガボス撃破！',
+      synergyActive: '発動！',
+      synergyPeak: '最大！',
+      bossIron: 'アイアンウォーデン',
+      bossStorm: 'ストームオラクル',
+      bossHive: 'ハイブクイーン',
+      bossFinal: 'オメガタイタン',
+      lvlShort: 'LV',
+    },
   }),
   ko: makeLang({
     brandKicker: '아레나 서바이벌 로그라이크 · 100 웨이브 모드',
@@ -2609,6 +2822,24 @@ export const I18N: Record<Language, I18nDict> = {
     cancelBtn: '취소',
     secUnit: '초',
     biomes: { obsidian: '옵시디언 아레나', volcano: '화산 분화구', glacier: '빙하 기지', cyber: '사이버 그리드' },
+    ingame: {
+      surviveSub: '무리 속에서 생존하라',
+      finalWaveSub: '최종 웨이브 · 100 / 100!',
+      megaBossSub: '메가 보스 웨이브!',
+      bossWarnSub: '경고: 엘리트 보스 출현!',
+      threatSub: '위협 수준 상승',
+      swarmAmbush: '⚡ 무리 기습!',
+      ragePhase: '⚠ 광폭화 페이즈!',
+      bossDefeated: '보스 처치!',
+      megaBossDefeated: '메가 보스 처치!',
+      synergyActive: '활성화!',
+      synergyPeak: '최대!',
+      bossIron: '아이언 워든',
+      bossStorm: '스톰 오라클',
+      bossHive: '하이브 퀸',
+      bossFinal: '오메가 타이탄',
+      lvlShort: 'LV',
+    },
   }),
   ar: makeLang({
     brandKicker: 'ساحة بقاء روغلايك · وضع 100 موجة',
@@ -2790,6 +3021,31 @@ export const I18N: Record<Language, I18nDict> = {
     cancelBtn: 'إلغاء',
     secUnit: 'ث',
     biomes: { obsidian: 'ساحة الأوبسيديان', volcano: 'فوهة البركان', glacier: 'القاعدة الجليدية', cyber: 'الشبكة السيبرانية' },
+    ingame: {
+      surviveSub: 'انجُ من السرب',
+      finalWaveSub: 'الموجة الأخيرة · 100 / 100!',
+      megaBossSub: 'موجة الزعيم العملاق!',
+      bossWarnSub: 'تحذير: زعيم نخبة قادم!',
+      threatSub: 'مستوى التهديد يرتفع',
+      swarmAmbush: '⚡ هجوم السرب!',
+      ragePhase: '⚠ طور الغضب!',
+      bossDefeated: 'تمت هزيمة الزعيم!',
+      megaBossDefeated: 'تمت هزيمة الزعيم العملاق!',
+      synergyActive: 'مفعّل!',
+      synergyPeak: 'أقصى حد!',
+      bossIron: 'الحارس الحديدي',
+      bossStorm: 'عرّاف العاصفة',
+      bossHive: 'ملكة السرب',
+      bossFinal: 'أوميغا تايتن',
+      lvlShort: 'مستوى',
+      causeSwarm: 'هجوم السرب',
+      causeBruiser: 'ضربة العدو الثقيل',
+      causeDasher: 'اندفاع العدو',
+      causeElite: 'ضربة عدو نخبة',
+      causeBoss: 'هجوم الزعيم',
+      causeArena: 'سرب الساحة',
+      causeProjectile: 'مقذوف العدو',
+    },
   }),
 };
 

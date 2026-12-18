@@ -200,10 +200,10 @@ export class UIController {
     if (snap.weaponEvolution !== 'none') {
       evoEl.textContent =
         snap.weaponEvolution === 'hyper_railcannon'
-          ? '⚡ HİPER-RAYLI'
+          ? t.ingame.evoBadgeRail
           : snap.weaponEvolution === 'storm_lance'
-            ? '🌩️ FIRTINA MIZRAĞI'
-            : '☄️ SÜPERNOVA';
+            ? t.ingame.evoBadgeStorm
+            : t.ingame.evoBadgeNova;
     }
 
     const xpPct = Math.max(0, Math.min(100, (snap.xp / Math.max(1, snap.xpToNext)) * 100));

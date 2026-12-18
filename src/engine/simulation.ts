@@ -1,6 +1,8 @@
 import { INFINITE_OVERDRIVE_CARDS, rollUpgradeCards, SYNERGY_BONUSES, UPGRADE_CARDS } from '../data/cards';
 import { getBiomeById, getUltimateById } from '../data/content';
 import { getSkinById } from '../data/cosmetics';
+import { I18N } from '../data/i18n';
+import { localizeCard } from '../data/i18nData';
 import { getLoadoutById } from '../data/loadouts';
 import {
   Afterimage,
@@ -348,7 +350,15 @@ export class GameSimulation {
     this.openingAmbushDone = false;
     this.lowHpBeatTimer = 0;
 
-    this.showWaveBanner(`SÜRÜYE KARŞI HAYATTA KAL · ${this.getDifficultyConfig().label}`, 'DALGA 1');
+    const t = I18N[this.saveData.language ?? 'tr'];
+    const diffMode = this.saveData.difficulty ?? 'normal';
+    const diffLabel =
+      diffMode === 'easy'
+        ? t.easy.replace(/^[^\s]+\s*/, '').toUpperCase()
+        : diffMode === 'hard'
+          ? t.hard.replace(/^[^\s]+\s*/, '').toUpperCase()
+          : t.normal.replace(/^[^\s]+\s*/, '').toUpperCase();
+    this.showWaveBanner(`${t.ingame.surviveSub} · ${diffLabel}`, `${t.hudWave} 1 / 100`);
     this.setPhase('playing');
     this.audio.playWaveWarning(false);
     this.spawnShockwave(this.player.x, this.player.y, 160, '#38bdf8', 3);
@@ -369,7 +379,8 @@ export class GameSimulation {
     this.camera.x = spawn.x;
     this.camera.y = spawn.y;
     this.applyRankedSnapshot(snapshot, myId);
-    this.showWaveBanner('GLOBAL RANKED ARENA', 'İLK 10 SIRALAMASINA GİR!');
+    const t = I18N[this.saveData.language ?? 'tr'];
+    this.showWaveBanner(t.ingame.rankedSub, t.ingame.rankedTitle);
   }
 
   public applyRankedSnapshot(snapshot: RankedSnapshot, myId: string): void {
@@ -686,11 +697,13 @@ export class GameSimulation {
       } else if (tag === 'heavy') {
         s.damage *= 1.15;
       }
-      this.spawnFloatingText(this.player.x, this.player.y - 34, `${def.name.toUpperCase()} II AKTİF!`, def.color, 1.25);
+      const t = I18N[this.saveData.language ?? 'tr'];
+      this.spawnFloatingText(this.player.x, this.player.y - 34, `${t.synergies[tag].toUpperCase()} II ${t.ingame.synergyActive}`, def.color, 1.25);
     }
 
     if (count >= 4 && !this.activatedSynergies.has(`${tag}:4`)) {
       this.activatedSynergies.add(`${tag}:4`);
+      const t = I18N[this.saveData.language ?? 'tr'];
       if (tag === 'kinetic') {
         s.projectileCount += 1;
         s.critChance = Math.min(0.85, s.critChance + 0.1);
@@ -698,7 +711,7 @@ export class GameSimulation {
           this.weaponEvolution = 'hyper_railcannon';
           s.pierce += 2;
           s.fireRate *= 1.15;
-          this.spawnFloatingText(this.player.x, this.player.y - 72, '⚡ EVRİM: HİPER-RAYLI TOP!', '#38bdf8', 1.45);
+          this.spawnFloatingText(this.player.x, this.player.y - 72, t.ingame.evoRail, '#38bdf8', 1.45);
         }
       } else if (tag === 'shock') {
         s.chainCount += 1;
@@ -706,7 +719,7 @@ export class GameSimulation {
           this.weaponEvolution = 'storm_lance';
           s.chainCount += 2;
           s.damage *= 1.18;
-          this.spawnFloatingText(this.player.x, this.player.y - 72, '🌩️ EVRİM: FIRTINA MIZRAĞI!', '#c084fc', 1.45);
+          this.spawnFloatingText(this.player.x, this.player.y - 72, t.ingame.evoStorm, '#c084fc', 1.45);
         }
       } else if (tag === 'heavy') {
         s.blastRadius += 28;
@@ -714,10 +727,10 @@ export class GameSimulation {
           this.weaponEvolution = 'supernova_cannon';
           s.blastRadius += 35;
           s.damage *= 1.22;
-          this.spawnFloatingText(this.player.x, this.player.y - 72, '☄️ EVRİM: SÜPERNOVA TOPU!', '#fb923c', 1.45);
+          this.spawnFloatingText(this.player.x, this.player.y - 72, t.ingame.evoNova, '#fb923c', 1.45);
         }
       }
-      this.spawnFloatingText(this.player.x, this.player.y - 52, `${def.name.toUpperCase()} IV ZİRVE!`, def.color, 1.4);
+      this.spawnFloatingText(this.player.x, this.player.y - 52, `${t.synergies[tag].toUpperCase()} IV ${t.ingame.synergyPeak}`, def.color, 1.4);
     }
   }
 
@@ -814,17 +827,18 @@ export class GameSimulation {
       this.blueStonesInRun += waveBlue;
       this.spawnFloatingText(this.player.x, this.player.y - 28, `+${bonus}◆  +${waveBlue}💠`, '#38bdf8', 1.15);
 
+      const t = I18N[this.saveData.language ?? 'tr'];
       const isFinalWave = this.wave === MAX_WAVES;
       const isMegaBossWave = this.wave % 10 === 0;
       const isBossWave = !isMegaBossWave && this.wave % 3 === 0;
       if (isFinalWave) {
-        this.showWaveBanner('FİNAL DALGASI · 100 / 100!', 'DALGA 100 — NİHAİ TİTAN MUHAFIZ');
+        this.showWaveBanner(t.ingame.finalWaveSub, `${t.hudWave} 100 — ${t.ingame.bossFinal}`);
       } else if (isMegaBossWave) {
-        this.showWaveBanner('BÜYÜK PATRON DALGASI!', `DALGA ${this.wave}/100 — MEGA MUHAFIZ`);
+        this.showWaveBanner(t.ingame.megaBossSub, `${t.hudWave} ${this.wave}/100 — ${t.ingame.bossFinal}`);
       } else {
         this.showWaveBanner(
-          isBossWave ? 'UYARI: ELİT PATRON TESPİT EDİLDİ' : 'TEHDİT SEVİYESİ ARTIYOR',
-          isBossWave ? `DALGA ${this.wave}/100 — MUHAFIZ` : `DALGA ${this.wave} / 100`
+          isBossWave ? t.ingame.bossWarnSub : t.ingame.threatSub,
+          isBossWave ? `${t.hudWave} ${this.wave}/100 — ${t.ingame.bossIron}` : `${t.hudWave} ${this.wave} / 100`
         );
       }
       this.audio.playWaveWarning(isBossWave || isMegaBossWave);
@@ -847,7 +861,7 @@ export class GameSimulation {
         this.spawnEnemy('dasher', false, 340);
         this.spawnEnemy('spitter', false, 360);
       }
-      this.spawnFloatingText(this.player.x, this.player.y - 36, '⚡ SÜRÜ HÜCUMU!', '#fbbf24', 1.2);
+      this.spawnFloatingText(this.player.x, this.player.y - 36, I18N[this.saveData.language ?? 'tr'].ingame.swarmAmbush, '#fbbf24', 1.2);
     }
 
     // Spawn cadence scales with wave, level & selected difficulty mode
@@ -958,6 +972,7 @@ export class GameSimulation {
       knockbackResist = 0.88;
       isBoss = true;
 
+      const t = I18N[this.saveData.language ?? 'tr'];
       if (isFinal) {
         bossKind = 'omega_titan';
         radius = 52;
@@ -966,14 +981,7 @@ export class GameSimulation {
         damage = 31 * dmgScale;
         color = '#dc2626';
         knockbackResist = 0.95;
-        name =
-          this.wave >= 200
-            ? `SONSUZ HÜKÜMDAR (D.${this.wave})`
-            : this.wave >= 100
-              ? `TİTAN MUHAFIZ (D.${this.wave})`
-              : this.wave >= 50
-                ? `EFSANE MUHAFIZ (D.${this.wave})`
-                : `NİHAİ MUHAFIZ (D.${this.wave})`;
+        name = `${t.ingame.bossFinal} (${this.wave}/100)`;
       } else {
         const cycle = Math.floor(this.wave / 3) % 3;
         if (cycle === 2) {
@@ -981,17 +989,17 @@ export class GameSimulation {
           color = '#a855f7';
           speed = 86 + this.wave * 2 + speedBonus * 0.38;
           hp = 960 * hpScale;
-          name = `VOLTAJ KÂHİNİ (D.${this.wave})`;
+          name = `${t.ingame.bossStorm} (${this.wave}/100)`;
         } else if (cycle === 0) {
           bossKind = 'hive_queen';
           color = '#10b981';
           speed = 82 + this.wave * 2 + speedBonus * 0.35;
           hp = 1100 * hpScale;
-          name = `SÜRÜ ANASI (D.${this.wave})`;
+          name = `${t.ingame.bossHive} (${this.wave}/100)`;
         } else {
           bossKind = 'iron_warden';
           color = '#ef4444';
-          name = `DEMİR MUHAFIZ (D.${this.wave})`;
+          name = `${t.ingame.bossIron} (${this.wave}/100)`;
         }
       }
     }
@@ -1401,7 +1409,7 @@ export class GameSimulation {
         // Enemy projectile hitting player
         const dist = Math.hypot(p.x - proj.x, p.y - proj.y);
         if (dist <= p.radius + proj.radius) {
-          this.damagePlayer(proj.damage, 'Düşman plazma mermisi');
+          this.damagePlayer(proj.damage, I18N[this.saveData.language ?? 'tr'].ingame.causeProjectile);
           this.projectiles.splice(i, 1);
         }
       }
@@ -1620,15 +1628,16 @@ export class GameSimulation {
       // Contact damage with player
       const pDist = Math.hypot(p.x - e.x, p.y - e.y);
       if (pDist < p.radius + e.radius - 2) {
+        const t = I18N[this.saveData.language ?? 'tr'];
         const label = e.isBoss
-          ? `${e.name ?? 'Boss'} saldırısı`
+          ? (e.name ?? t.ingame.causeBoss)
           : e.isElite
-            ? `Elit ${e.kind === 'bruiser' ? 'Zırhlı' : e.kind === 'dasher' ? 'Atılımcı' : 'Sürü'} çarpması`
+            ? t.ingame.causeElite
             : e.kind === 'bruiser'
-              ? 'Ağır Zırhlı ezmesi'
+              ? t.ingame.causeBruiser
               : e.kind === 'dasher'
-                ? 'Atılımcı hücumu'
-                : 'Sürü kuşatması';
+                ? t.ingame.causeDasher
+                : t.ingame.causeSwarm;
         this.damagePlayer(e.damage, label);
       }
     }
@@ -1679,7 +1688,7 @@ export class GameSimulation {
     if (kind === 'omega_titan' && (e.bossPhase ?? 1) === 1 && e.hp <= e.maxHp * 0.5) {
       e.bossPhase = 2;
       this.spawnShockwave(e.x, e.y, 200, '#fbbf24', 5);
-      this.spawnFloatingText(e.x, e.y - e.radius - 16, '⚠ ÖFKE FAZI!', '#fbbf24', 1.45);
+      this.spawnFloatingText(e.x, e.y - e.radius - 16, I18N[this.saveData.language ?? 'tr'].ingame.ragePhase, '#fbbf24', 1.45);
       this.audio.playWaveWarning(true);
     }
 
@@ -1853,8 +1862,9 @@ export class GameSimulation {
     this.comboTimer = 3.2;
     const ultGainMult = 1 + this.player.stats.waveDoubleLevel * 0.25;
     this.ultEnergy = Math.min(100, this.ultEnergy + (e.isBoss ? 30 : e.isElite ? 12 : 5) * ultGainMult);
+    const t = I18N[this.saveData.language ?? 'tr'];
     if (this.comboCount === 10 || this.comboCount === 25 || this.comboCount === 50 || this.comboCount === 100) {
-      this.spawnFloatingText(this.player.x, this.player.y - 44, `🔥 ${this.comboCount}x KOMBO!`, '#fbbf24', 1.3);
+      this.spawnFloatingText(this.player.x, this.player.y - 44, `🔥 ${this.comboCount}x ${t.comboWord}!`, '#fbbf24', 1.3);
     }
     if (e.isBoss) this.bossesKilledInRun += 1;
     if (e.isFinal) this.megaBossesKilledInRun += 1;
@@ -1873,7 +1883,7 @@ export class GameSimulation {
       const megaBonus = Math.round((80 + this.wave * 12) * this.player.stats.shardBonusMult);
       this.shardsInRun += megaBonus;
       this.audio.playVictory();
-      this.spawnFloatingText(e.x, e.y - 30, `MEGA MUHAFIZ YENİLDİ! +${megaBonus}◆`, '#fbbf24', 1.45);
+      this.spawnFloatingText(e.x, e.y - 30, `${t.ingame.megaBossDefeated} +${megaBonus}◆`, '#fbbf24', 1.45);
       for (let i = 0; i < 8; i++) {
         this.spawnPickup('shard', e.x + (Math.random() - 0.5) * 80, e.y + (Math.random() - 0.5) * 80, Math.max(5, Math.floor(this.wave / 2)));
       }
@@ -1892,7 +1902,7 @@ export class GameSimulation {
       this.triggerScreenShake(0.32, 11);
       this.hitStopTimer = this.saveData.settings.screenShake ? 0.06 : 0;
       this.spawnShockwave(e.x, e.y, 200, '#fbbf24', 4);
-      this.spawnFloatingText(e.x, e.y - 24, 'MUHAFIZ YENİLDİ!', '#fbbf24', 1.45);
+      this.spawnFloatingText(e.x, e.y - 24, t.ingame.bossDefeated, '#fbbf24', 1.45);
       // Drop shower of XP, Shards, and Blue Stones
       for (let i = 0; i < 6; i++) {
         this.spawnPickup('shard', e.x + (Math.random() - 0.5) * 50, e.y + (Math.random() - 0.5) * 50, 3);
@@ -1915,11 +1925,11 @@ export class GameSimulation {
     }
   }
 
-  private damagePlayer(amount: number, source = 'Arena kuşatması'): void {
+  private damagePlayer(amount: number, source?: string): void {
     const p = this.player;
     if (this.phase !== 'playing' || p.invulnTimer > 0 || this.darkShieldTimer > 0) return;
 
-    this.lastDamageSource = source;
+    this.lastDamageSource = source ?? I18N[this.saveData.language ?? 'tr'].ingame.causeArena;
     p.stats.hp = Math.max(0, p.stats.hp - amount);
     p.invulnTimer = this.getDifficultyConfig().invulnSec;
     p.hitFlashTimer = 0.16;
@@ -2033,11 +2043,14 @@ export class GameSimulation {
       if (this.saveData.settings.autoPickUpgrades !== false) {
         const picked = this.pickBestAutoCard(choices);
         this.applyUpgradeCard(picked);
+        const lang = this.saveData.language ?? 'tr';
+        const t = I18N[lang];
+        const lc = localizeCard(picked, lang);
         const rarityColor = picked.rarity === 'epic' ? '#c084fc' : picked.rarity === 'rare' ? '#38bdf8' : '#fbbf24';
         this.spawnFloatingText(
           this.player.x,
           this.player.y - 36,
-          `★ SV.${this.level} ${picked.icon} ${picked.name}`,
+          `★ ${t.ingame.lvlShort}.${this.level} ${picked.icon} ${lc.name}`,
           rarityColor,
           1.15
         );
