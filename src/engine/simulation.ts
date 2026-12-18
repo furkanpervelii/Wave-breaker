@@ -135,6 +135,7 @@ export class GameSimulation {
   private waveBannerSub = '';
   private waveBannerTitle = '';
   private bossSpawnedForWave = 0;
+  private waveSpawnedCount = 0;
   private orbitalHitCooldowns = new Map<number, number>();
   private lowHpBeatTimer = 0;
 
@@ -350,9 +351,10 @@ export class GameSimulation {
     this.synergyCounts[loadout.starterTag] = 1;
 
     this.currentCardChoices = [];
-    this.spawnTimer = 0.25;
+    this.spawnTimer = 1.2;
     this.accumulator = 0;
     this.bossSpawnedForWave = 0;
+    this.waveSpawnedCount = 2;
     this.lowHpBeatTimer = 0;
 
     const t = I18N[this.saveData.language ?? 'tr'];
@@ -816,12 +818,23 @@ export class GameSimulation {
     }
   }
 
+  private getWaveEnemyQuota(wave: number): number {
+    if (wave === 1) return 13;
+    if (wave === 2) return 28;
+    if (wave === 3) return 45;
+    if (wave === 4) return 65;
+    return 65 + (wave - 4) * 18;
+  }
+
   private updateWaveDirector(dt: number): void {
     const MAX_WAVES = 100;
-    if (this.wave < MAX_WAVES && this.waveTimer >= this.waveDuration) {
+    const currentQuota = this.getWaveEnemyQuota(this.wave);
+    const waveClearedEarly = this.waveSpawnedCount >= currentQuota && this.enemies.length === 0 && this.waveTimer >= 5;
+    if (this.wave < MAX_WAVES && (this.waveTimer >= this.waveDuration || waveClearedEarly)) {
       this.wave += 1;
       this.waveTimer = 0;
-      this.waveDuration = Math.min(32, 24 + Math.min(10, this.wave - 1) * 0.8);
+      this.waveSpawnedCount = 0;
+      this.waveDuration = Math.min(34, 24 + Math.min(10, this.wave - 1) * 1.0);
 
       // Dalga temizleme kristal ödülü (yüksek dalgalarda katlanır)
       const waveScale = 4 + this.wave * 3 + Math.floor(this.wave / 10) * 18;
@@ -856,31 +869,39 @@ export class GameSimulation {
       }
     }
 
-    // Spawn cadence scales with wave, level & selected difficulty mode
-    // İlk 1. ve 2. seviye/dalgada düşman sayısını %70 azalt (rahat ve keyifli başlangıç)
+    // Dalga başına net düşman kotası:
+    // 1. Dalga: 13 düşman (aynı anda maks 4) | 2. Dalga: 28 düşman (maks 8) | 3-4+ Dalgalarda levelle artan yoğunluk
+    const quota = this.getWaveEnemyQuota(this.wave);
+    if (this.waveSpawnedCount >= quota) return;
+
     const diff = this.getDifficultyConfig();
-    const isEarlyIntro = this.wave <= 2 || this.level <= 2;
-    const earlyCountMult = isEarlyIntro ? 0.3 : 1;
-    const openingPace = this.wave === 1 || this.level <= 2 ? 2.2 : this.wave === 2 ? 1.65 : 1;
     this.spawnTimer -= dt;
-    const maxEnemies = Math.max(
-      4,
-      Math.min(115, Math.floor((14 + this.wave * 5.2 + (this.level - 1) * 1.4) * diff.maxEnemiesMult * earlyCountMult))
-    );
+    const maxEnemies =
+      this.wave === 1
+        ? 4
+        : this.wave === 2
+          ? 8
+          : this.wave === 3
+            ? Math.min(22, 14 + Math.floor(this.level * 1.2))
+            : Math.min(115, Math.floor((18 + this.wave * 5 + (this.level - 1) * 1.6) * diff.maxEnemiesMult));
+
     if (this.spawnTimer <= 0 && this.enemies.length < maxEnemies) {
-      const interval = Math.max(
-        0.16,
-        (1.08 - this.wave * 0.085 - (this.level - 1) * 0.014) * diff.spawnIntervalMult * openingPace
-      );
+      const interval =
+        this.wave === 1
+          ? 1.45
+          : this.wave === 2
+            ? 0.82
+            : Math.max(0.18, (0.95 - this.wave * 0.06 - (this.level - 1) * 0.015) * diff.spawnIntervalMult);
       this.spawnTimer = interval;
 
-      const baseBatch = isEarlyIntro
-        ? 1
-        : (this.wave >= 4 ? 3 : this.wave >= 3 ? 2 : 1) +
-          (this.level >= 11 ? 1 : 0) +
-          (this.level >= 20 ? 1 : 0);
-      for (let i = 0; i < baseBatch; i++) {
+      const baseBatch =
+        this.wave <= 2
+          ? 1
+          : (this.wave >= 4 ? 2 : 1) + (this.level >= 4 ? 1 : 0) + (this.level >= 12 ? 1 : 0);
+      const toSpawn = Math.min(baseBatch, quota - this.waveSpawnedCount, maxEnemies - this.enemies.length);
+      for (let i = 0; i < toSpawn; i++) {
         this.spawnEnemy(this.pickEnemyKindForWave());
+        this.waveSpawnedCount += 1;
       }
     }
   }
