@@ -819,17 +819,17 @@ export class GameSimulation {
   }
 
   private getWaveEnemyQuota(wave: number): number {
-    if (wave === 1) return 13;
-    if (wave === 2) return 28;
-    if (wave === 3) return 45;
-    if (wave === 4) return 65;
-    return 65 + (wave - 4) * 18;
+    if (wave === 1) return 5;
+    if (wave === 2) return 12;
+    if (wave === 3) return 24;
+    if (wave === 4) return 38;
+    return 38 + (wave - 4) * 14;
   }
 
   private updateWaveDirector(dt: number): void {
     const MAX_WAVES = 100;
     const currentQuota = this.getWaveEnemyQuota(this.wave);
-    const waveClearedEarly = this.waveSpawnedCount >= currentQuota && this.enemies.length === 0 && this.waveTimer >= 5;
+    const waveClearedEarly = this.waveSpawnedCount >= currentQuota && this.enemies.length === 0 && this.waveTimer >= 2.5;
     if (this.wave < MAX_WAVES && (this.waveTimer >= this.waveDuration || waveClearedEarly)) {
       this.wave += 1;
       this.waveTimer = 0;
@@ -870,7 +870,7 @@ export class GameSimulation {
     }
 
     // Dalga başına net düşman kotası:
-    // 1. Dalga: 13 düşman (aynı anda maks 4) | 2. Dalga: 28 düşman (maks 8) | 3-4+ Dalgalarda levelle artan yoğunluk
+    // 1. Dalga: 5 düşman (maks 3) | 2. Dalga: 12 düşman (maks 5) | 3-4+ Dalgalarda levelle artan yoğunluk
     const quota = this.getWaveEnemyQuota(this.wave);
     if (this.waveSpawnedCount >= quota) return;
 
@@ -878,12 +878,12 @@ export class GameSimulation {
     this.spawnTimer -= dt;
     const maxEnemies =
       this.wave === 1
-        ? 4
+        ? 3
         : this.wave === 2
-          ? 8
+          ? 5
           : this.wave === 3
-            ? Math.min(22, 14 + Math.floor(this.level * 1.2))
-            : Math.min(115, Math.floor((18 + this.wave * 5 + (this.level - 1) * 1.6) * diff.maxEnemiesMult));
+            ? Math.min(18, 10 + Math.floor(this.level * 1.1))
+            : Math.min(115, Math.floor((16 + this.wave * 4.5 + (this.level - 1) * 1.5) * diff.maxEnemiesMult));
 
     if (this.spawnTimer <= 0 && this.enemies.length < maxEnemies) {
       const interval =
